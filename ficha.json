@@ -33,7 +33,7 @@
   "grupos": {
     "bebida-desayuno": { "nombre": "Bebida", "tipo": "uno", "obligatorio": true, "items": [
       { "id": "cafe-solo", "nombre": "Café solo" }, { "id": "cafe-leche", "nombre": "Café con leche" }, { "id": "cortado", "nombre": "Cortado" },
-      { "id": "colacao", "nombre": "Cola Cao" }, { "id": "infusion", "nombre": "Infusión" } ], "foto": "colacao" },
+      { "id": "colacao", "nombre": "Cola Cao" }, { "id": "infusion", "nombre": "Infusión" } ] },
     "pan": { "nombre": "Pan", "tipo": "uno", "obligatorio": true, "items": [ { "id": "blanco", "nombre": "Pan blanco" }, { "id": "integral", "nombre": "Pan integral" } ] },
     "avena-desayuno": { "nombre": "Leche", "tipo": "varios", "max": 1, "items": [ { "id": "avena", "nombre": "Bebida de avena", "precio": 0.3 } ] },
     "tipo-cafe": { "nombre": "¿Cómo lo quieres?", "tipo": "uno", "obligatorio": true, "items": [
@@ -41,9 +41,9 @@
     "acomp-nachos": { "nombre": "Acompañado de nachos con", "tipo": "uno", "obligatorio": true, "items": [ { "id": "guacamole", "nombre": "Guacamole" }, { "id": "agridulce", "nombre": "Salsa agridulce" } ] },
     "ingredientes-2": { "nombre": "Elige 2 ingredientes", "tipo": "varios", "min": 2, "max": 2, "obligatorio": true, "items": [
       { "id": "mermelada", "nombre": "Mermelada" }, { "id": "nata", "nombre": "Nata" }, { "id": "nutella", "nombre": "Nutella" }, { "id": "dulce-leche", "nombre": "Dulce de leche" }, { "id": "sirope", "nombre": "Sirope" } ] },
-    "helado-extra": { "nombre": "Extra", "tipo": "varios", "max": 1, "items": [ { "id": "helado", "nombre": "Añadir helado", "precio": 1 } ], "foto": "helado-sirope" },
+    "helado-extra": { "nombre": "Extra", "tipo": "varios", "max": 1, "items": [ { "id": "helado", "nombre": "Añadir helado", "precio": 1 } ] },
     "sabor-clasico": { "nombre": "Sabor", "tipo": "uno", "obligatorio": true, "items": [
-      { "id": "fresa", "nombre": "Fresa" }, { "id": "chocolate", "nombre": "Chocolate" }, { "id": "vainilla", "nombre": "Vainilla" }, { "id": "mandarina", "nombre": "Mandarina" }, { "id": "mango", "nombre": "Mango" }, { "id": "manzana", "nombre": "Manzana" } ], "foto": "chocolate-taza" },
+      { "id": "fresa", "nombre": "Fresa" }, { "id": "chocolate", "nombre": "Chocolate" }, { "id": "vainilla", "nombre": "Vainilla" }, { "id": "mandarina", "nombre": "Mandarina" }, { "id": "mango", "nombre": "Mango" }, { "id": "manzana", "nombre": "Manzana" } ] },
     "extras-batido": { "nombre": "Extras", "tipo": "varios", "max": 2, "items": [ { "id": "nata", "nombre": "Nata", "precio": 0.5 }, { "id": "avena", "nombre": "Bebida de avena", "precio": 0.5 } ] },
     "avena-batido": { "nombre": "Leche", "tipo": "varios", "max": 1, "items": [ { "id": "avena", "nombre": "Bebida de avena", "precio": 0.5 } ] },
     "sabor-sorbete": { "nombre": "Sabor", "tipo": "uno", "obligatorio": true, "items": [ { "id": "mandarina", "nombre": "Mandarina" }, { "id": "limon", "nombre": "Limón" }, { "id": "mango", "nombre": "Mango" }, { "id": "manzana-verde", "nombre": "Manzana verde" } ] },
@@ -91,8 +91,8 @@
         { "id": "bombon", "nombre": "Café bombón", "precio": 2, "desc": "Café con leche condensada.", "claves": ["bombon", "cafe bombon"], "foto": "cafe-bombon" },
         { "id": "vienes", "nombre": "Café vienés", "precio": 2.8, "desc": "Café, nata y canela.", "foto": "cafe-vienes", "claves": ["vienes", "cafe vienes"] },
         { "id": "te", "nombre": "Tés e infusiones", "precio": 2.4, "desc": "Una buena selección de tés e infusiones: pregunta las variedades del día.", "foto": "te-tetera", "etiquetas": [], "claves": ["te", "tes", "infusion", "infusiones", "te verde", "te negro", "poleo", "manzanilla", "rooibos", "te rojo"] },
-        { "id": "colacao", "nombre": "Cola Cao", "precio": 2.4, "claves": ["colacao", "cola cao"] },
-        { "id": "chocolate", "nombre": "Chocolate", "precio": 2.5, "claves": ["chocolate caliente", "chocolate a la taza"] },
+        { "id": "colacao", "nombre": "Cola Cao", "precio": 2.4, "claves": ["colacao", "cola cao"], "foto": "colacao" },
+        { "id": "chocolate", "nombre": "Chocolate", "precio": 2.5, "claves": ["chocolate caliente", "chocolate a la taza"], "foto": "chocolate-taza" },
         { "id": "chocolate-nata", "nombre": "Chocolate con nata", "precio": 3, "foto": "chocolate-nata", "claves": ["chocolate con nata"] },
         { "id": "chocolate-bolleria", "nombre": "Chocolate con bollería", "precio": 4.5, "claves": ["chocolate con bolleria", "chocolate con churros"], "foto": "chocolate-bolleria" }
       ]
@@ -163,7 +163,7 @@
         { "id": "croissant-dulce", "nombre": "Croissant con mantequilla y mermelada", "precio": 4.5, "desc": "Acompañado de trocitos de fruta de temporada con sirope de chocolate.", "claves": ["croissant dulce"], "foto": "croissant-mermelada" },
         { "id": "helado-yogur", "nombre": "Helado de yogur con crocanti", "precio": 4, "claves": ["helado de yogur", "frozen"], "foto": "helado-yogur" },
         { "id": "helado-turron", "nombre": "Helado de turrón o Ferrero con nata", "precio": 4.5, "grupos": ["turron-ferrero"], "claves": ["helado de turron", "helado de ferrero"], "foto": "helado-turron" },
-        { "id": "helado", "nombre": "Helado con sirope y nata", "precio": 3.5, "desc": "Vainilla, chocolate, limón, mandarina, fresa, mango o manzana.", "grupos": ["sabor-helado"], "claves": ["helado", "helados"] }
+        { "id": "helado", "nombre": "Helado con sirope y nata", "precio": 3.5, "desc": "Vainilla, chocolate, limón, mandarina, fresa, mango o manzana.", "grupos": ["sabor-helado"], "claves": ["helado", "helados"], "foto": "helado-sirope" }
       ]
     },
     {
