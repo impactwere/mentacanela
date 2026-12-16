@@ -557,3 +557,31 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
   body.flot-portada .flotantes:not(:focus-within), .flotantes.aparta { transform: translateX(calc(100% + 24px)); opacity: 0; pointer-events: none; }
 }
 @media (prefers-reduced-motion: reduce) { .flotantes { transition: none; } }
+
+/* ---------------------------------------------------------------- pulido: pedido con foto, modo mesa y carrusel en móvil */
+.linea.con-foto { grid-template-columns: 56px 1fr auto; column-gap: 14px; }
+.linea.con-foto .linea-foto { grid-row: 1 / span 2; width: 56px; height: 56px; border-radius: 14px; object-fit: cover; background: var(--crema2); box-shadow: 0 2px 8px -4px rgba(60, 40, 20, .35); }
+.linea.con-foto .linea-e { grid-column: 2; }
+.linea.con-foto .linea-ctl { grid-column: 2 / -1; }
+.franja-corta { display: none; }
+/* En la mesa (QR) sobra explicar cómo se pide: la barra verde ya dice la mesa y lo importante es la carta */
+body.con-mesa .como { display: none; }
+@media (max-width: 720px) {
+  .franja-larga { display: none; }
+  .franja-corta { display: inline; }
+  .demo-franja { font-size: .78rem; }
+  .demo-franja p { padding: 6px 12px; }
+  body.con-mesa .portada-foto, body.con-mesa .portada::before, body.con-mesa .portada-video { height: 30svh; min-height: 190px; max-height: 280px; }
+  body.con-mesa .portada .antetitulo, body.con-mesa .portada-botones .boton-sec { display: none; }
+  body.con-mesa .portada h1 { font-size: clamp(1.7rem, 1.2rem + 3.4vw, 2.1rem); }
+  body.con-mesa .entradilla { font-size: .98rem; margin: .5rem 0 1rem; }
+  body.con-mesa .portada-txt { padding-bottom: 26px; }
+  /* «Para empezar»: carrusel que se desliza de lado, con la siguiente tarjeta asomando */
+  .dest-rejilla { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 1.2rem -18px 0; padding: 4px 18px 12px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .dest-rejilla::-webkit-scrollbar { display: none; }
+  .dest-rejilla > .plato { flex: 0 0 74%; scroll-snap-align: start; scroll-margin-left: 18px; }
+  .dest-rejilla .plato-grande .plato-n { font-size: 1.12rem; }
+  .destacados { padding-bottom: 40px; }
+  body.con-mesa .destacados .titulo { font-size: 1.45rem; }
+}
+body.con-mesa .menu a[href="#como"] { display: none; }

@@ -52,6 +52,12 @@
     $('#notaHorario').hidden = !!F.horarioConfirmado;
     // desayunos fuera de hora
     $$('.bloque[data-sec]').forEach((s) => { const sec = F.secciones.find((x) => x.id === s.dataset.sec); s.classList.toggle('fuera', !!(sec && sec.soloHasta && MC.ahora().min >= MC.aMin(sec.soloHasta))); });
+    ordenaFuera();
+  }
+  // Pasada la hora, los desayunos bajan al final de la carta (y su botón al final de la barra): primero lo que se puede pedir ya.
+  function ordenaFuera() {
+    const caja = $('#cartaBloques'), saltos = $('#saltos'); if (!caja) return;
+    $$('.bloque.fuera[data-sec]', caja).forEach((b) => { caja.append(b); const a = saltos && saltos.querySelector(`a[href="#${b.id}"]`); if (a) saltos.append(a); });
   }
 
   // ---------------------------------------------------------------- carta en vivo
@@ -135,6 +141,16 @@
       if (carro[i].cant > 1) carro[i].cant--; else carro.splice(i, 1);
       guardaCarro(); const p = MC.plato(F, id); aviso(`Quitado: ${p ? p.corto || p.nombre : 'producto'}`); return;
     }
+  }
+  /** Cambia o quita (cant 0 o null) la línea i del pedido: lo usa el asistente para «mejor 3», «quita la tarta», «con nata». */
+  function fijaLinea(i, l) {
+    if (i < 0 || i >= carro.length) return false;
+    if (!l || l.cant <= 0) { carro.splice(i, 1); guardaCarro(); return true; }
+    const r = MC.validaLinea(F, l); if (!r.ok) { aviso(r.error); return false; }
+    carro[i] = { id: l.id, cant: Math.min(20, l.cant), sel: l.sel || {}, nota: l.nota || '' };
+    const k = claveLinea(carro[i]); const j = carro.findIndex((x, n) => n !== i && claveLinea(x) === k);
+    if (j >= 0) { carro[j].cant = Math.min(20, carro[j].cant + carro[i].cant); carro.splice(i, 1); }
+    guardaCarro(); return true;
   }
   let origenAnadir = null;
   function anadeLinea(l) {
@@ -253,6 +269,7 @@
     lineasValidas().forEach(({ l, r }, i) => {
       const li = document.createElement('li'); li.className = 'linea';
       const p = MC.plato(F, l.id);
+      if (p && p.foto) { const im = document.createElement('img'); im.className = 'linea-foto'; im.src = P.foto(p.foto); im.alt = ''; im.width = 56; im.height = 56; im.loading = 'lazy'; im.decoding = 'async'; li.append(im); li.classList.add('con-foto'); }
       const n = document.createElement('span'); n.className = 'linea-n'; n.textContent = `${l.cant} × ${p ? p.corto || p.nombre : 'Producto que ya no está'}`;
       const pr = document.createElement('span'); pr.className = 'linea-pr'; pr.textContent = r.ok ? MC.euros(r.linea.importe) : '—';
       li.append(n, pr);
@@ -434,5 +451,5 @@
   carga().finally(abreDesdeHash);
 
   // para el asistente y las pruebas
-  window.MCWeb = { anadir, anadeLinea, quitaUno, abreFicha, abrePedido, abreSeguimiento, F: () => F, carro: () => carro, mesa: () => mesa, enlace, totalCarro, cuantos };
+  window.MCWeb = { anadir, anadeLinea, quitaUno, fijaLinea, abreFicha, abrePedido, abreSeguimiento, F: () => F, carro: () => carro, mesa: () => mesa, enlace, totalCarro, cuantos };
 })();
