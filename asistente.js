@@ -234,7 +234,7 @@
   function meteLinea(l) {
     const r = MC.validaLinea(F(), l);
     if (!r.ok) return { error: r.error };
-    if (!W().anadeLinea({ id: l.id, cant: l.cant, sel: l.sel, nota: l.nota || '' })) return { error: r.error || 'no se ha podido añadir' };
+    if (!W().anadeLinea({ id: l.id, cant: l.cant, sel: l.sel, nota: l.nota || '' }, true)) return { error: r.error || 'no se ha podido añadir' };
     ultimaLinea = { id: l.id, cant: l.cant, sel: l.sel, nota: l.nota || '' }; ultimo = MC.plato(F(), l.id);
     return { linea: r.linea };
   }

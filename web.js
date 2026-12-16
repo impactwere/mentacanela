@@ -153,14 +153,14 @@
     guardaCarro(); return true;
   }
   let origenAnadir = null;
-  function anadeLinea(l) {
+  function anadeLinea(l, callado) {
     const r = MC.validaLinea(F, l);
-    if (!r.ok) { aviso(r.error); return false; }
+    if (!r.ok) { if (!callado) aviso(r.error); return false; }
     const k = claveLinea(l); const ya = carro.find((x) => claveLinea(x) === k);
     if (ya) ya.cant = Math.min(20, ya.cant + l.cant); else carro.push({ id: l.id, cant: l.cant, sel: l.sel || {}, nota: l.nota || '' });
     guardaCarro();
     const b = $('#btnPedido'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
-    aviso(`Añadido: ${l.cant > 1 ? `${l.cant} × ` : ''}${r.linea.nombre}`);
+    if (!callado) aviso(`Añadido: ${l.cant > 1 ? `${l.cant} × ` : ''}${r.linea.nombre}`);
     document.dispatchEvent(new CustomEvent('mc:anadido', { detail: { id: l.id, foto: (MC.plato(F, l.id) || {}).foto || '', origen: origenAnadir } }));
     origenAnadir = null;
     return true;
@@ -270,7 +270,7 @@
       const li = document.createElement('li'); li.className = 'linea';
       const p = MC.plato(F, l.id);
       if (p && p.foto) { const im = document.createElement('img'); im.className = 'linea-foto'; im.src = P.foto(p.foto); im.alt = ''; im.width = 56; im.height = 56; im.loading = 'lazy'; im.decoding = 'async'; li.append(im); li.classList.add('con-foto'); }
-      const n = document.createElement('span'); n.className = 'linea-n'; n.textContent = `${l.cant} × ${p ? p.corto || p.nombre : 'Producto que ya no está'}`;
+      const n = document.createElement('span'); n.className = 'linea-n'; n.textContent = p ? p.corto || p.nombre : 'Producto que ya no está';
       const pr = document.createElement('span'); pr.className = 'linea-pr'; pr.textContent = r.ok ? MC.euros(r.linea.importe) : '—';
       li.append(n, pr);
       const ex = [r.ok ? r.linea.eleccion : r.error, l.nota ? `«${l.nota}»` : ''].filter(Boolean).join(' · ');
