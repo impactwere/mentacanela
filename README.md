@@ -69,6 +69,8 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
 python pruebas/servidor.py . 8795
 node pruebas/nucleo.test.mjs                                           # 44 comprobaciones de precios, horario y validación
 CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" node pruebas/pedido.mjs http://127.0.0.1:8795   # recorrido completo (35)
+CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" node pruebas/asistente-casos.mjs   # 28 conversaciones del asistente sacadas de clientes simulados
+CHROME="..." node pruebas/conversa.mjs conversaciones.json [--movil] [--hora 10:15]   # para simular conversaciones nuevas (salida JSON)
 CHROME=… node pruebas/barrido.mjs http://127.0.0.1:8795 --anchos 320,390,768,1366
 node pruebas/revisar.mjs .
 ```

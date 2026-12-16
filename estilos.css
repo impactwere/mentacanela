@@ -585,3 +585,5 @@ body.con-mesa .como { display: none; }
   body.con-mesa .destacados .titulo { font-size: 1.45rem; }
 }
 body.con-mesa .menu a[href="#como"] { display: none; }
+.opciones-chat button:disabled { opacity: .45; cursor: default; }
+.opciones-chat button.elegido:disabled { opacity: 1; background: var(--menta); border-color: var(--menta); color: #fff; }
