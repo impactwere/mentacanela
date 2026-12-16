@@ -34,14 +34,30 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
   Lo usan la web, el panel y las pruebas. **No hay otro cálculo de precios en el navegador.**
 - `plantillas.js` (HTML de la carta, el mismo en `construir.py` y en vivo), `web.js` (página), `asistente.js` (chat sin IA externa),
   `estilos.css`.
+- `efectos.js`: decoración que no toca la carta ni el pedido: vídeo de la portada, hojas de menta, canela y anís que flotan con
+  paralaje, vapor WebGL sobre la tetera del té (el humo de la web de Kebab San Roque en modo «vapor»), apariciones al bajar y el
+  producto que vuela al pedido (evento `mc:anadido` de `web.js`). Con «reducir movimiento» no se mueve nada; con ahorro de
+  datos no baja el vídeo.
 - Fotos: generadas con GPT para la propuesta (la web lo dice). Encargos y originales en
-  `Proyectos/MentaCanela/Imágenes/gpt/`; `bash ../Imágenes/gpt/convertir.sh` las pasa a webp.
+  `Proyectos/MentaCanela/Imágenes/gpt/`; `bash ../Imágenes/gpt/convertir.sh` las pasa a webp. **Todos los productos llevan
+  ya su `foto` en `ficha.json`**: `construir.py` quita la de los que aún no tienen archivo en `img/fotos/` (los dice al
+  construir) y aparecen solos en cuanto se convierte la imagen. Para pedir las que faltan:
+  `python ../Imágenes/gpt/crear_encargos.py 2` y `powershell -File ../Imágenes/gpt/lanzar.ps1 -Lotes f2-batidos,…`.
+- Vídeo de la portada: `img/portada.mp4` (ordenador) e `img/portada-movil.mp4`, bucles de 4 s hechos en Dreamina (Seedance 1.0
+  Fast) desde las fotos de la portada; originales en `Proyectos/MentaCanela/Vídeos/clips-ia/`.
+- Iconos (GPT): `img/iconos/sec-<parte>.webp` (cabecera de cada parte y saltos) y `img/iconos/al-<alérgeno>.webp` (los 14 del
+  reglamento). Se recortan de la hoja con `python ../Imágenes/gpt/recortar_iconos.py <carpeta>`.
+- Alérgenos: un producto los enseña como iconos **solo si el local los marca** en el panel (campo `alergenos`); si no, la web
+  remite a la carta de alérgenos del local (P02).
+- Botones flotantes: «Cómo llegar» (ventana con la dirección, si está abierto y el enlace de ruta de Google Maps), Facebook
+  (ventana con el enlace a su página) y el asistente. El asistente lleva la página a lo que se pregunta (producto, parte de la
+  carta, horario, alérgenos, cómo pedir) y lo resalta; en el móvil, con un botón «Ver…».
 
 ## Pruebas
 
 ```
 python pruebas/servidor.py . 8795
-node pruebas/nucleo.test.mjs                                           # 42 comprobaciones de precios, horario y validación
+node pruebas/nucleo.test.mjs                                           # 44 comprobaciones de precios, horario y validación
 CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" node pruebas/pedido.mjs http://127.0.0.1:8795   # recorrido completo (35)
 CHROME=… node pruebas/barrido.mjs http://127.0.0.1:8795 --anchos 320,390,768,1366
 node pruebas/revisar.mjs .

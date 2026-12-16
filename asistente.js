@@ -141,10 +141,38 @@
       (x.varios || []).slice(0, 3).forEach((p) => op.push(accion(p.corto || p.nombre, () => { w.anadir(p.id); return null; })));
     }
     if (hechos.length) op.push(accion('Ver mi pedido', () => { if (matchMedia('(max-width: 720px)').matches) cerrar(false); w.abrePedido(); return null; }, true));
-    return R(partes.join('\n\n') || 'Dime qué quieres y lo añado 🙂', { op, cards: (pendientes[0] && pendientes[0].varios ? pendientes[0].varios.slice(0, 3) : []).map((p) => tarjeta(p)) });
+    return R(partes.join('\n\n') || 'Dime qué quieres y lo añado 🙂', { pedido: true, op, cards: (pendientes[0] && pendientes[0].varios ? pendientes[0].varios.slice(0, 3) : []).map((p) => tarjeta(p)) });
   }
 
+  // ---------------------------------------------------------------- llevar a la zona de la página de la que se pregunta
+  // Como en el asistente de AJ7: al contestar, la página se coloca en lo que se ha preguntado (el producto, su parte de la
+  // carta, el horario, cómo llegar, los alérgenos…) y lo resalta.
+  const ZONAS = [
+    [/\b(alerg\w*|gluten|celiac\w*|lactosa|intoleran\w*|trazas|vegan\w*|vegetarian\w*)\b/, 'alergenos'],
+    [/\b(horario\w*|abr\w+|abierto|cerrad\w*|a que hora|hora|hoy|manana|domingo|lunes|martes|miercoles|jueves|viernes|sabado|festivo\w*)\b/, 'visita'],
+    [/\b(donde|direccion|llegar|ubicacion|ubicad\w*|mapa|aparcar|parking|calle|telefono|llamar|facebook)\b/, 'visita'],
+    [/\b(qr|codigo|escanear|como pido|pedir desde la mesa|pedir en mesa|pagar|pago|bizum|tarjeta|efectivo)\b/, 'como'],
+    [/\b(recomiend\w*|aconsej\w*|sugier\w*|lo mejor|especialidad|primera vez)\b/, 'destacados'],
+    [/\b(desayun\w*)\b/, 's-desayunos'], [/\b(tarta\w*|pastel\w*|dulce\w*|postre\w*|crepe\w* dulce|gofre\w*|helado\w*)\b/, 's-dulces'],
+    [/\b(zumo\w*|vitamina\w*)\b/, 's-zumos'], [/\b(batido\w*|sorbete\w*|horchata)\b/, 's-batidos'],
+    [/\b(copa\w*|ginebra|gin|ron|whisky|vodka|combinado\w*)\b/, 's-copas'], [/\b(cerveza\w*|vino\w*|refresco\w*|bebida\w*)\b/, 's-bebidas'],
+    [/\b(picar|compartir|raciones|tabla)\b/, 's-picar'], [/\b(salado\w*|bocadillo\w*|sandwich\w*|tostada\w*)\b/, 's-salados'],
+    [/\b(cafe\w*|te|tes|infusion\w*|chocolate\w*)\b/, 's-calientes'],
+  ];
+  function deduceIr(t, r) {
+    if (!r || r.pedido || r.noIr) return null;
+    const cs = (r.cards || []).map((c) => MC.plato(F(), c.id)).filter(Boolean);
+    if (cs.length === 1) return `p-${cs[0].id}`;
+    if (cs.length > 1 && cs.every((p) => p.sec === cs[0].sec)) return `s-${cs[0].sec}`;
+    for (const [re, z] of ZONAS) if (re.test(t)) return z;
+    return cs.length ? `p-${cs[0].id}` : null;
+  }
   function responder(crudo) {
+    const r = responder0(crudo);
+    if (r && !r.ir) { const z = deduceIr(norm(crudo), r); if (z) r.ir = z; }
+    return r;
+  }
+  function responder0(crudo) {
     indice();
     const f = F(); const t = norm(crudo);
     if (!t) return R('Dime qué te apetece y te ayudo 🙂', { op: INICIO() });
@@ -171,7 +199,7 @@
     if (/\b(alerg\w*|gluten|celiac\w*|lactosa|intoleran\w*|frutos secos|cacahuete\w*|huevo|trazas|soja|sesamo|vegan\w*|vegetarian\w*)\b/.test(t)) {
       const sg = PLATOS.filter((p) => (p.etiquetas || []).includes('singluten'));
       const vegano = /\b(vegan\w*|vegetarian\w*)\b/.test(t);
-      const base = vegano ? 'La Guía Repsol dice que tienen *opciones veganas*, pero no tengo marcado en la carta cuáles son: pregúntalo al pedir y te dicen.' : `${sg.length ? `En la carta están marcados como disponibles sin gluten: ${sg.map((p) => `*${p.corto || p.nombre}*`).join(' y ')}.` : ''} Lo que no te puedo asegurar es que algo esté libre de trazas.`;
+      const base = vegano ? 'Tienen opciones veganas, pero en la carta no está marcado cuáles: pregúntalo al pedir y te dicen.' : `${sg.length ? `En la carta están marcados como disponibles sin gluten: ${sg.map((p) => `*${p.corto || p.nombre}*`).join(' y ')}.` : ''} Lo que no te puedo asegurar es que algo esté libre de trazas.`;
       return R(`${base}\n\nTienen *carta de alérgenos* en el local: pídela al camarero antes de pedir si tienes una alergia o eres celíaco.`, { cards: vegano ? [] : sg.slice(0, 2).map((p) => tarjeta(p)), op: [lnk(`Llamar al ${tel()}`, telHref())] });
     }
     // quejas y personas (P22, P23)
@@ -203,7 +231,7 @@
     if (unicos.length >= 2 && /\b(diferencia\w*|compar\w*|vs|mejor|cual)\b/.test(t)) {
       const [a, b] = unicos; ultimo = b;
       const pa = MC.desde(f, a), pb = MC.desde(f, b); const dif = Math.abs(pa - pb);
-      return R(`• *${a.corto || a.nombre}*: ${euros(pa)}${a.desc ? `. ${a.desc}` : ''}\n• *${b.corto || b.nombre}*: ${euros(pb)}${b.desc ? `. ${b.desc}` : ''}\n\n${dif < 0.01 ? 'Cuestan *lo mismo*.' : `*${pa < pb ? a.corto || a.nombre : b.corto || b.nombre}* sale *${euros(dif)} más barato*.`}${[a, b].some((p) => (p.etiquetas || []).includes('repsol')) ? `\nLa Guía Repsol recomienda la *${[a, b].find((p) => (p.etiquetas || []).includes('repsol')).nombre}*.` : ''}`, { cards: [tarjeta(a), tarjeta(b)] });
+      return R(`• *${a.corto || a.nombre}*: ${euros(pa)}${a.desc ? `. ${a.desc}` : ''}\n• *${b.corto || b.nombre}*: ${euros(pb)}${b.desc ? `. ${b.desc}` : ''}\n\n${dif < 0.01 ? 'Cuestan *lo mismo*.' : `*${pa < pb ? a.corto || a.nombre : b.corto || b.nombre}* sale *${euros(dif)} más barato*.`}`, { cards: [tarjeta(a), tarjeta(b)] });
     }
     // qué lleva
     if (/\b(que lleva|que llevan|lleva|ingrediente\w*|de que es|como es|que tiene|que trae)\b/.test(t) && nombrados.length) {
@@ -243,12 +271,12 @@
     // temas de la casa
     if (/\b(te|tes|infusion\w*|tetera)\b/.test(t) && !/\b(que te|te ayudo|te pido)\b/.test(t)) {
       const te = P('te');
-      if (te) { ultimo = te; return R(`La Guía Repsol lo resume en «mucho té muy bueno» 🍵 *Tés e infusiones*: ${euros(te.precio)}.\n\nLas variedades cambian: pregunta en barra cuáles hay hoy. Para acompañar, la Guía recomienda la *tarta de zanahoria* y la *Red Velvet*.`, { cards: [tarjeta(te), ...['tarta-zanahoria', 'red-velvet'].map(P).filter(Boolean).map((p) => tarjeta(p))].slice(0, 3), op: [accion('Añadir un té', () => { W() && W().anadir('te'); return null; }, true)] }); }
+      if (te) { ultimo = te; return R(`🍵 *Tés e infusiones*: ${euros(te.precio)}.\n\nLas variedades cambian: pregunta en barra cuáles hay hoy. Para acompañar, van muy bien la *tarta de zanahoria* o la *Red Velvet*.`, { cards: [tarjeta(te), ...['tarta-zanahoria', 'red-velvet'].map(P).filter(Boolean).map((p) => tarjeta(p))].slice(0, 3), op: [accion('Añadir un té', () => { W() && W().anadir('te'); return null; }, true)] }); }
     }
     if (/\b(tarta|tartas|pastel\w*|dulce|dulces|postre\w*|merienda)\b/.test(t) && !unicos.some((p) => p.sec !== 'dulces' || !/tarta/.test(p.id))) {
       const tartas = sec('dulces').filter((p) => /tarta|red-velvet/.test(p.id));
       if (!tartas.length) return R('Ahora mismo no hay tartas en la carta. Pregunta en barra.');
-      return lista('🍰 *Tartas caseras* (todas a 5,00 €):', tartas, 'La Red Velvet y la de zanahoria son las que recomienda la Guía Repsol. Qué otras hay hoy en la vitrina te lo dicen en barra.');
+      return lista('🍰 *Tartas caseras* (todas a 5,00 €):', tartas, 'Qué otras hay hoy en la vitrina te lo dicen en barra.');
     }
     if (/\b(desayun\w*|tostada\w*|almorzar)\b/.test(t) && !unicos.length) {
       const fh = MC.fueraDeHora({ soloHasta: f.desayunosHasta });
@@ -284,7 +312,25 @@
   const GUARDA = 'mc-chat';
   let historial = [];
   function conNegritas(el, texto) { String(texto).split(/(\*[^*\n]+\*)/g).forEach((tr) => { if (/^\*[^*]+\*$/.test(tr)) { const b = document.createElement('b'); b.textContent = tr.slice(1, -1); el.append(b); } else if (tr) el.append(document.createTextNode(tr)); }); }
-  function irA(id) { const el = document.getElementById(id); if (!el) return; if (matchMedia('(max-width: 720px)').matches) cerrar(false); el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
+  const esMovil = () => matchMedia('(max-width: 720px)').matches;
+  function irA(id, cerrando) {
+    const el = document.getElementById(id); if (!el) return;
+    // si el buscador lo está ocultando, se limpia la búsqueda
+    if (el.closest('.oculto-busqueda') || el.classList.contains('oculto-busqueda')) { const b = $('#buscar'); if (b) { b.value = ''; b.dispatchEvent(new Event('input', { bubbles: true })); } }
+    if (cerrando) cerrar(false);
+    const producto = /^[pd]-/.test(id);
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: producto ? 'center' : 'start' });
+    const marca = producto ? el : (el.querySelector('.bloque-cab, .titulo, h2, h3') || el);
+    marca.classList.remove('resalta'); void marca.offsetWidth; marca.classList.add('resalta');
+    setTimeout(() => marca.classList.remove('resalta'), 2600);
+  }
+  const NOMBRE_ZONA = { visita: 'el horario y cómo llegar', como: 'cómo pedir en mesa', alergenos: 'los alérgenos', destacados: 'lo recomendado', carta: 'la carta' };
+  function nombreZona(id) {
+    if (NOMBRE_ZONA[id]) return NOMBRE_ZONA[id];
+    const m = /^s-(.+)$/.exec(id); if (m) { const s = F().secciones.find((x) => x.id === m[1]); if (s) return s.corto || s.nombre; }
+    const p = /^[pd]-(.+)$/.exec(id); if (p) { const x = MC.plato(F(), p[1]); if (x) return x.corto || x.nombre; }
+    return 'la página';
+  }
   function pinta(m) {
     const d = document.createElement('div'); d.className = `msj ${m.quien === 'yo' ? 'yo' : 'bot'}`;
     if (m.quien === 'yo') d.textContent = m.texto; else conNegritas(d, m.texto);
@@ -320,7 +366,13 @@
     if (m.nota) { const n = document.createElement('div'); n.className = 'msj nota'; n.textContent = 'Demostración: en el local de verdad, una pregunta así la contestaría el personal (en barra o por teléfono).'; cuerpo.append(n); }
     cuerpo.scrollTop = cuerpo.scrollHeight;
   }
-  function responde(r) { const m = Object.assign({ quien: 'bot' }, r); const { op, ...guardable } = m; historial.push(Object.assign(guardable, { op: (op || []).filter((x) => !x.hacer) })); pinta(m); guardaHist(); if (m.ir) irA(m.ir); }
+  function responde(r) {
+    const m = Object.assign({ quien: 'bot' }, r);
+    // en el móvil el chat ocupa la pantalla: la página se coloca detrás y un botón lleva a verlo
+    if (m.ir && esMovil() && document.getElementById(m.ir)) { const z = m.ir; m.op = [...(m.op || []), accion(`👀 Ver ${nombreZona(z)}`, () => { irA(z, true); return null; })]; }
+    const { op, ...guardable } = m; historial.push(Object.assign(guardable, { ir: undefined, op: (op || []).filter((x) => !x.hacer) })); pinta(m); guardaHist();
+    if (m.ir) irA(m.ir, false);
+  }
   function guardaHist() { try { sessionStorage.setItem(GUARDA, JSON.stringify(historial.slice(-30))); } catch (_) { /* nada */ } }
   let ocupado = false;
   function enviar(texto) {
@@ -357,5 +409,5 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('abierto') && !document.querySelector('dialog[open]')) cerrar(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); const v = entrada.value; entrada.value = ''; enviar(v); });
   document.querySelectorAll('[data-asis]').forEach((b) => b.addEventListener('click', () => abrir(b.dataset.asis)));
-  window.MCAsistente = { responder, abrir, cerrar };
+  window.MCAsistente = { responder, abrir, cerrar, irA };
 })();

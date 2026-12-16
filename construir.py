@@ -28,7 +28,7 @@ def render(F):
     js = r"""
 const MC = require('./nucleo.js'); const P = require('./plantillas.js');
 let d = ''; process.stdin.on('data', (c) => d += c).on('end', () => { const F = JSON.parse(d);
-  process.stdout.write(JSON.stringify({ carta: P.cartaHTML(F), saltos: P.saltosHTML(F), destacados: P.destacadosHTML(F), horario: P.horarioHTML(F) })); });
+  process.stdout.write(JSON.stringify({ carta: P.cartaHTML(F), saltos: P.saltosHTML(F), destacados: P.destacadosHTML(F), horario: P.horarioHTML(F), leyenda: P.leyendaAlergenosHTML() })); });
 """
     r = subprocess.run(['node', '-e', js], input=json.dumps(F), capture_output=True, text=True, encoding='utf-8', cwd=AQUI)
     if r.returncode:
@@ -72,11 +72,12 @@ def main():
     logo = (AQUI / 'img' / 'logo.svg').read_text(encoding='utf-8').replace('<svg ', '<svg class="logo" ', 1)
     html = (AQUI / 'index.html').read_text(encoding='utf-8')
     for marca, cont in [('LOGO', logo), ('JSONLD', jsonld(F)), ('SALTOS', R['saltos']), ('CARTA', R['carta']), ('DESTACADOS', R['destacados']),
-                        ('HORARIO', R['horario']), ('ALERGENOS', esc(F['alergenosTexto'])), ('DIRECCION', esc(f"{F['direccion']} · {F['ciudad']}")), ('TELEFONO', esc(F['telefono']))]:
+                        ('HORARIO', R['horario']), ('LEYENDA', R['leyenda']), ('ALERGENOS', esc(F['alergenosTexto'])), ('DIRECCION', esc(f"{F['direccion']} · {F['ciudad']}")), ('TELEFONO', esc(F['telefono']))]:
         html = estampa(html, marca, cont)
     # enlaces con su destino ya en el HTML (funcionan sin JavaScript)
     import html as H
-    for i, k in [('dMapa', 'mapa'), ('dFace', 'facebook'), ('dOpi', 'opiniones'), ('dOpi2', 'opiniones')]:
+    F['ruta'] = 'https://www.google.com/maps/dir/?api=1&destination=' + f"{F['coords'][0]},{F['coords'][1]}"
+    for i, k in [('dMapa', 'mapa'), ('dFace', 'facebook'), ('dOpi', 'opiniones'), ('dOpi2', 'opiniones'), ('mapaVer', 'mapa'), ('mapaIr', 'ruta'), ('faceIr', 'facebook')]:
         html = re.sub(rf'id="{i}" href="[^"]*"', f'id="{i}" href="{H.escape(F[k])}"', html)
     (AQUI / 'index.html').write_text(html, encoding='utf-8')
     n = sum(len(s['platos']) for s in F['secciones'])
@@ -87,6 +88,13 @@ def main():
         (PANEL / 'img').mkdir(exist_ok=True)
         for f in ['logo.svg', 'favicon.svg']:
             shutil.copy2(AQUI / 'img' / f, PANEL / 'img' / f)
+        # iconos de alérgenos y fotos de los productos, para la ficha de edición del panel
+        for d in ['iconos', 'fotos']:
+            (PANEL / 'img' / d).mkdir(exist_ok=True)
+            for f in (AQUI / 'img' / d).glob('*.webp'):
+                if d == 'iconos' and not f.name.startswith('al-'): continue
+                destino = PANEL / 'img' / d / f.name
+                if not destino.exists() or destino.stat().st_mtime < f.stat().st_mtime: shutil.copy2(f, destino)
         # carta inicial para Supabase (la web la lee de ahí y crear_pedido calcula los precios con ella)
         datos = json.dumps(F, ensure_ascii=False, separators=(',', ':'))
         assert '$carta$' not in datos

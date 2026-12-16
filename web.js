@@ -60,7 +60,7 @@
     $('#saltos').innerHTML = P.saltosHTML(F);
     $('#destRejilla').innerHTML = P.destacadosHTML(F);
     $('.horario').innerHTML = P.horarioHTML(F);
-    observaSaltos(); filtra(); pintaHorario();
+    observaSaltos(); filtra(); pintaHorario(); pintaMas();
   }
   let ioSaltos = null;
   function observaSaltos() {
@@ -94,7 +94,7 @@
   const CARRO = 'mc-carrito';
   let carro = lee(CARRO, []).filter((l) => l && l.id && l.cant > 0);
   const claveLinea = (l) => JSON.stringify([l.id, l.sel || {}, l.nota || '']);
-  function guardaCarro() { guarda(CARRO, carro); pintaContador(); }
+  function guardaCarro() { guarda(CARRO, carro); pintaContador(); pintaMas(); }
   function lineasValidas() { return carro.map((l) => ({ l, r: MC.validaLinea(F, l) })); }
   function totalCarro() { return MC.redondea(lineasValidas().reduce((s, x) => s + (x.r.ok ? x.r.linea.importe : 0), 0)); }
   function pintaContador() {
@@ -105,6 +105,38 @@
     document.body.classList.toggle('con-barra', !!n);
     if (n) { $('#barraTxt').textContent = `Ver mi pedido · ${n}`; $('#barraTotal').textContent = MC.euros(totalCarro()); }
   }
+  // el «+» de cada producto enseña cuántos llevas y aparece un «−» para quitar uno
+  const ICO_MAS = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+  const ICO_MENOS = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>';
+  function cuantos() { const m = {}; carro.forEach((l) => { m[l.id] = (m[l.id] || 0) + l.cant; }); return m; }
+  function pintaMas() {
+    const m = cuantos();
+    $$('.mas[data-anade]').forEach((b) => {
+      const id = b.dataset.anade, n = m[id] || 0, antes = Number(b.dataset.n || 0);
+      const p = MC.plato(F, id); const nom = p ? p.corto || p.nombre : '';
+      if (n === antes && b.dataset.pintado) return;
+      b.dataset.pintado = '1'; b.dataset.n = String(n);
+      b.classList.toggle('con-n', n > 0);
+      b.innerHTML = n > 0 ? `<span class="mas-n">${n}</span><span class="mas-plus" aria-hidden="true">+</span>` : ICO_MAS;
+      b.setAttribute('aria-label', n > 0 ? `Añadir otro ${nom} (llevas ${n})` : `Añadir ${nom}`);
+      if (n > antes && antes >= 0 && b.dataset.visto) { b.classList.remove('late'); void b.offsetWidth; b.classList.add('late'); }
+      b.dataset.visto = '1';
+      let menos = b.previousElementSibling && b.previousElementSibling.matches('.menos') ? b.previousElementSibling : null;
+      if (n > 0 && !menos && !b.closest('.tarjeta-chat')) {
+        menos = document.createElement('button'); menos.type = 'button'; menos.className = 'menos'; menos.dataset.quita = id; menos.innerHTML = ICO_MENOS;
+        b.before(menos);
+      }
+      if (menos) { if (n > 0) menos.setAttribute('aria-label', `Quitar un ${nom}`); else menos.remove(); }
+    });
+  }
+  function quitaUno(id) {
+    for (let i = carro.length - 1; i >= 0; i--) {
+      if (carro[i].id !== id) continue;
+      if (carro[i].cant > 1) carro[i].cant--; else carro.splice(i, 1);
+      guardaCarro(); const p = MC.plato(F, id); aviso(`Quitado: ${p ? p.corto || p.nombre : 'producto'}`); return;
+    }
+  }
+  let origenAnadir = null;
   function anadeLinea(l) {
     const r = MC.validaLinea(F, l);
     if (!r.ok) { aviso(r.error); return false; }
@@ -113,6 +145,8 @@
     guardaCarro();
     const b = $('#btnPedido'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
     aviso(`Añadido: ${l.cant > 1 ? `${l.cant} × ` : ''}${r.linea.nombre}`);
+    document.dispatchEvent(new CustomEvent('mc:anadido', { detail: { id: l.id, foto: (MC.plato(F, l.id) || {}).foto || '', origen: origenAnadir } }));
+    origenAnadir = null;
     return true;
   }
   /** Añadir desde la carta o el asistente: si tiene opciones, abre la ficha. */
@@ -120,7 +154,7 @@
     const p = MC.plato(F, id); if (!p) return;
     const fh = MC.fueraDeHora(p); if (fh) { aviso(`${fh}.`); return; }
     if (p.agotado) { aviso(`${p.corto || p.nombre} está agotado ahora mismo.`); return; }
-    if ((p.grupos || []).length) abreFicha(id, origen); else anadeLinea({ id, cant: 1, sel: {}, nota: '' });
+    if ((p.grupos || []).length) abreFicha(id, origen); else { origenAnadir = origen || null; anadeLinea({ id, cant: 1, sel: {}, nota: '' }); }
   }
 
   // ---------------------------------------------------------------- ficha de un producto
@@ -136,6 +170,9 @@
     $('#fichaNombre').textContent = p.nombre;
     $('#fichaEtq').innerHTML = (p.etiquetas || []).filter((e) => F.etiquetas?.[e]).length ? `<span class="etqs">${(p.etiquetas || []).filter((e) => F.etiquetas?.[e]).map((e) => `<span class="etq etq-${P.esc(e)}">${P.esc(F.etiquetas[e].txt)}</span>`).join('')}</span>` : '';
     $('#fichaDesc').textContent = p.desc || '';
+    const al = (p.alergenos || []).filter((x) => P.NOMBRE_AL[x]); const fa = $('.ficha-alerg', ficha);
+    if (al.length) fa.innerHTML = `<b>Contiene:</b> ${al.map((x) => `<span class="al-chip"><img src="${P.icoAl(x)}" alt="" width="22" height="22">${P.esc(P.NOMBRE_AL[x])}</span>`).join('')}<br><small>Lo indica el local. Si tienes una alergia, confírmalo en barra antes de pedir.</small>`;
+    else fa.textContent = 'Alérgenos: pide la carta de alérgenos en barra antes de pedir si tienes alguna alergia.';
     const av = $('#fichaAviso'); const fh = MC.fueraDeHora(p);
     av.hidden = !(fh || p.agotado); av.textContent = p.agotado ? 'Agotado ahora mismo.' : fh ? `${fh}.` : '';
     const g = $('#fichaGrupos'); g.innerHTML = '';
@@ -185,6 +222,7 @@
     const l = { id: fichaP.id, cant: fichaCant, sel: selFicha(), nota: $('#fichaNota').value };
     const r = MC.validaLinea(F, l);
     if (!r.ok) { const e = $('#fichaError'); e.textContent = r.error.replace(/^[^:]+: /, ''); e.hidden = false; return; }
+    origenAnadir = $('#fichaFoto img') || $('#fichaAnadir');
     if (anadeLinea(l)) ficha.close('ok');
   });
   ficha.addEventListener('close', () => {
@@ -195,6 +233,7 @@
 
   // clics en la carta (delegados: la carta se repinta con los datos del panel)
   document.addEventListener('click', (e) => {
+    const q = e.target.closest('[data-quita]'); if (q) { e.preventDefault(); quitaUno(q.dataset.quita); return; }
     const a = e.target.closest('[data-anade]'); if (a) { e.preventDefault(); anadir(a.dataset.anade, a); return; }
     const b = e.target.closest('[data-abre]'); if (b) { e.preventDefault(); abreFicha(b.dataset.abre, b); }
   });
@@ -353,9 +392,27 @@
     finally { b.disabled = false; }
   }));
 
+  // ---------------------------------------------------------------- atajos flotantes: cómo llegar y Facebook
+  $$('[data-atajo]').forEach((b) => b.addEventListener('click', () => {
+    const d = document.getElementById(b.dataset.atajo); if (!d) return;
+    if (d.id === 'dlgMapa') {
+      const e = MC.estado(F); const est = $('#mapaEstado'); est.dataset.abierto = e.abierto ? 'si' : 'no';
+      const sp = est.lastElementChild; sp.textContent = ''; const x = document.createElement('b'); x.textContent = e.abierto ? 'Abierto ahora' : 'Cerrado ahora';
+      sp.append(x, document.createTextNode(e.abierto ? ` · hasta las ${MC.horaTxt(e.hasta)}` : e.abre ? ` · abre ${e.abre}` : ''));
+    }
+    d.showModal();
+  }));
+  $$('.hoja-atajo').forEach((d) => {
+    d.addEventListener('click', (e) => { if (e.target === d) d.close('cancelar'); });
+    $$('a[target="_blank"]', d).forEach((a) => a.addEventListener('click', () => setTimeout(() => d.close('ok'), 150)));
+  });
+
   // ---------------------------------------------------------------- cabecera, datos y arranque
   function datos() {
     $('#dMapa').href = F.mapa; $('#dFace').href = F.facebook; $('#dOpi').href = F.opiniones; $('#dOpi2').href = F.opiniones;
+    $('#mapaVer').href = F.mapa; $('#faceIr').href = F.facebook;
+    if (F.coords) $('#mapaIr').href = `https://www.google.com/maps/dir/?api=1&destination=${F.coords[0]},${F.coords[1]}`;
+    $('#mapaDir').textContent = `${F.direccion} · ${F.ciudad}`; if (F.zona) $('#mapaZona').textContent = F.zona;
     $('#dTel').href = `tel:+34${String(F.telefono).replace(/\D/g, '')}`; $('#dTel').textContent = F.telefono;
     const panel = $('.demo-franja a'); if (panel && cfg.panel) panel.href = cfg.panel;
   }
@@ -371,11 +428,11 @@
   }
   enlace.alCambiarCarta((parche) => { const C = MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); } });
 
-  datos(); pintaMesa(); pintaContador(); observaSaltos(); pintaHorario(); filtra();
+  datos(); pintaMesa(); pintaContador(); pintaMas(); observaSaltos(); pintaHorario(); filtra();
   setInterval(pintaHorario, 60000);
   misPedidos().forEach(sigue);
   carga().finally(abreDesdeHash);
 
   // para el asistente y las pruebas
-  window.MCWeb = { anadir, anadeLinea, abreFicha, abrePedido, abreSeguimiento, F: () => F, carro: () => carro, mesa: () => mesa, enlace, totalCarro };
+  window.MCWeb = { anadir, anadeLinea, quitaUno, abreFicha, abrePedido, abreSeguimiento, F: () => F, carro: () => carro, mesa: () => mesa, enlace, totalCarro, cuantos };
 })();

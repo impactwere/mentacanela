@@ -59,6 +59,8 @@ es('parche: plato nuevo se puede pedir', MC.validaLinea(C, lin('n-tarta-limon'))
 es('parche: 8 mesas', C.mesas, 8);
 es('parche roto (precio 0) se descarta entero', MC.plato(MC.aplicaParche(F, { platos: { agua: { precio: 0 } } }), 'agua').precio, 1.5);
 es('parche con id raro en nuevos se ignora', MC.plato(MC.aplicaParche(F, { nuevos: [{ sec: 'dulces', plato: { id: '<x>', nombre: 'X', precio: 2 } }] }), '<x>'), null);
+es('alérgenos del panel: se guardan limpios', MC.plato(MC.aplicaParche(F, { platos: { gofre: { alergenos: ['gluten', 'huevos', 'gluten', '<img onerror=x>', 7] } } }), 'gofre').alergenos, ['gluten', 'huevos']);
+es('alérgenos que no son lista se quedan vacíos', MC.plato(MC.aplicaParche(F, { platos: { gofre: { alergenos: 'gluten' } } }), 'gofre').alergenos, []);
 es('parche no cambia la ficha original', MC.plato(F, 'red-velvet').precio, 5);
 es('código de 5 letras', /^[A-Z2-9]{5}$/.test(MC.codigo()), true);
 
