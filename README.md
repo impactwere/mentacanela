@@ -34,8 +34,8 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
   Lo usan la web, el panel y las pruebas. **No hay otro cálculo de precios en el navegador.**
 - `plantillas.js` (HTML de la carta, el mismo en `construir.py` y en vivo), `web.js` (página), `asistente.js` (chat sin IA externa),
   `estilos.css`.
-- `efectos.js`: decoración que no toca la carta ni el pedido: vídeo de la portada, hojas de menta, canela y anís que flotan con
-  paralaje, vapor WebGL sobre la tetera del té (el humo de la web de Kebab San Roque en modo «vapor»), apariciones al bajar y el
+- `efectos.js`: decoración que no toca la carta ni el pedido: vídeo de la portada, carrusel de reseñas, botones flotantes que
+  se apartan, vapor WebGL sobre la tetera del té (el humo de la web de Kebab San Roque en modo «vapor»), apariciones al bajar y el
   producto que vuela al pedido (evento `mc:anadido` de `web.js`). Con «reducir movimiento» no se mueve nada; con ahorro de
   datos no baja el vídeo.
 - Fotos: generadas con GPT para la propuesta (la web lo dice). Encargos y originales en
@@ -44,14 +44,24 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
   construir) y aparecen solos en cuanto se convierte la imagen. Para pedir las que faltan:
   `python ../Imágenes/gpt/crear_encargos.py 2` y `powershell -File ../Imágenes/gpt/lanzar.ps1 -Lotes f2-batidos,…`.
 - Vídeo de la portada: `img/portada.mp4` (ordenador) e `img/portada-movil.mp4`, bucles de 4 s hechos en Dreamina (Seedance 1.0
-  Fast) desde las fotos de la portada; originales en `Proyectos/MentaCanela/Vídeos/clips-ia/`.
+  Fast) desde las fotos de la portada; originales en `Proyectos/MentaCanela/Vídeos/clips-ia/`. El bucle se hace con
+  `python ../Vídeos/montaje/bucle.py <clip> <salida>`: funde a mano el último segundo con el principio, así que la vuelta no
+  se nota. La imagen de debajo (`img/portada-inicio.webp` y `portada-movil-inicio.webp`) es el **primer fotograma del vídeo**:
+  si se cambia el vídeo, se saca otra vez (`ffmpeg -i img/portada.mp4 -frames:v 1 img/portada-inicio.webp`), o se verá un salto.
+- Fotos reales: `img/local/` (fachada, entrada y tartas) son fotos que el local publicó en su Facebook, con un retoque de
+  color suave para que casen con la web; los originales están en `Proyectos/MentaCanela/Imágenes/reales/facebook/`. La web
+  dice de dónde salen. La de la vitrina se usa también como foto de «Tarta casera del día».
+- Reseñas: `ficha.json` → `resenas` (nombre de pila e inicial y texto); `construir.py` las pinta en el HTML (se ven sin
+  JavaScript). Son reseñas públicas de Google resumidas sin cambiar lo que dicen; no se enseñan estrellas ni nota (W0061).
 - Iconos (GPT): `img/iconos/sec-<parte>.webp` (cabecera de cada parte y saltos) y `img/iconos/al-<alérgeno>.webp` (los 14 del
   reglamento). Se recortan de la hoja con `python ../Imágenes/gpt/recortar_iconos.py <carpeta>`.
 - Alérgenos: un producto los enseña como iconos **solo si el local los marca** en el panel (campo `alergenos`); si no, la web
   remite a la carta de alérgenos del local (P02).
 - Botones flotantes: «Cómo llegar» (ventana con la dirección, si está abierto y el enlace de ruta de Google Maps), Facebook
   (ventana con el enlace a su página) y el asistente. El asistente lleva la página a lo que se pregunta (producto, parte de la
-  carta, horario, alérgenos, cómo pedir) y lo resalta; en el móvil, con un botón «Ver…».
+  carta, horario, alérgenos, cómo pedir) y lo resalta; en el móvil, con un botón «Ver…». En el móvil van en columna, se
+  apartan mientras se baja por la página (vuelven al subir o al pararse) y no salen en la portada; Maps y Facebook tampoco en
+  la carta (tapaban el «+»), en «Visítanos» ni en el pie, que ya tienen esos botones.
 
 ## Pruebas
 
@@ -84,4 +94,8 @@ texto del visitante siempre como texto (W0006) · opiniones solo como enlace a G
 - **Epos Now** (su TPV): se puede mandar cada pedido a su TPV con la API de Epos Now (crear transacción). Necesita que creen un
   «API Device» en Back Office → Web Integrations y nos pasen la clave. Mientras, el panel funciona en cualquier navegador,
   también en la pantalla del propio TPV.
-- Fotos reales del local y de sus tartas para sustituir las generadas.
+- **Reseñas** (`ficha.json` → `resenas`): 8 reseñas públicas de Google puestas en la demo, resumidas. Antes de publicarla como
+  suya, que el dueño dé el visto bueno a usarlas (W0050) o que elija otras.
+- **Fotos del local** (`img/local/`): sacadas de su página de Facebook. Confirmar que se pueden usar y, si tienen, fotos
+  mejores y más grandes (las de Facebook sin sesión llegan a 960 px como mucho).
+- Fotos reales de sus productos para sustituir las generadas de la carta.

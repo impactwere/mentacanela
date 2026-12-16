@@ -1,4 +1,4 @@
-/* MentaCanela · efectos de la página: vídeo de la portada, hojas de menta y canela que flotan, vapor sobre el té (WebGL,
+/* MentaCanela · efectos de la página: vídeo de la portada, vapor sobre el té (WebGL,
    el mismo humo de la web de Kebab San Roque en modo «vapor»), apariciones al bajar y el producto que vuela al pedido.
    Todo es decoración: sin JavaScript la página se ve entera y quieta. Con «reducir movimiento» no se mueve nada, y con
    ahorro de datos no se descarga el vídeo. Nada de esto toca la carta ni el pedido. */
@@ -14,53 +14,91 @@
   raiz.classList.add('fx');
 
   /* ------------------------------------------------------------------ vídeo de la portada */
-  // Clips generados en Dreamina desde las fotos de la portada (Vídeos/clips-ia). Entran fundidos sobre la foto cuando ya
-  // se están reproduciendo; fuera de la portada o con la pestaña oculta se paran.
+  // Bucle de 4 s hecho desde los clips de Dreamina (Vídeos/montaje/bucle.py). La foto de debajo es su primer fotograma, así
+  // que cuando el vídeo arranca no hay salto: se pide en cuanto se puede, sin fundidos. Fuera de la portada o con la pestaña
+  // oculta se para. Con «reducir movimiento» o ahorro de datos se queda la foto (que es el mismo fotograma).
   const vid = $('#portadaVideo');
   if (vid && !quieto.matches && !ahorro) {
-    const src = movil.matches ? vid.dataset.movil : vid.dataset.ordenador;
-    let puesto = false, visible = true;
-    const pon = () => { if (puesto) return; puesto = true; vid.src = src; vid.load(); };
-    const juega = () => { if (!puesto || document.hidden || !visible) { vid.pause(); return; } const p = vid.play(); if (p && p.catch) p.catch(() => {}); };
-    vid.addEventListener('playing', () => vid.classList.add('listo'), { once: true });
+    let visible = true;
+    vid.src = movil.matches ? vid.dataset.movil : vid.dataset.ordenador;
+    const juega = () => { if (document.hidden || !visible) { vid.pause(); return; } const p = vid.play(); if (p && p.catch) p.catch(() => {}); };
     vid.addEventListener('canplay', juega);
-    // se pide cuando la página ya ha pintado lo importante
-    const arranca = () => { pon(); juega(); };
-    if (document.readyState === 'complete') setTimeout(arranca, 400); else addEventListener('load', () => setTimeout(arranca, 400), { once: true });
+    vid.addEventListener('error', () => vid.remove());
     if ('IntersectionObserver' in window) new IntersectionObserver(([x]) => { visible = x.isIntersecting; juega(); }).observe(vid.parentElement);
     document.addEventListener('visibilitychange', juega);
+  } else if (vid) vid.remove();
+
+  /* ------------------------------------------------------------------ atajos flotantes que se apartan */
+  // En «Visítanos» y en el pie ya hay botones de Maps y Facebook; en el móvil, además, tapaban el texto de la portada y el
+  // «+» de los productos de la carta. Allí se esconden (queda el del asistente) y vuelven a entrar al seguir bajando.
+  {
+    const zonas = new Set();
+    const portada = $('.portada'), carta = $('#carta');
+    const aplica = () => {
+      const enPortada = movil.matches && portada && portada.getBoundingClientRect().bottom > innerHeight * 0.55;
+      const enCarta = movil.matches && carta && zonas.has(carta);   // en el móvil tapaban el «+» de los productos
+      document.body.classList.toggle('atajos-fuera', enPortada || enCarta || [...zonas].some((z) => z !== carta));
+      document.body.classList.toggle('flot-portada', !!enPortada);   // en la portada del móvil, ni el del asistente: tapaba el texto
+    };
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((xs) => { xs.forEach((x) => x.isIntersecting ? zonas.add(x.target) : zonas.delete(x.target)); aplica(); }, { rootMargin: '0px 0px -12% 0px' });
+      ['#visita', '.pie', '#carta'].forEach((s) => { const e = $(s); if (e) io.observe(e); });
+    }
+    addEventListener('scroll', aplica, { passive: true }); movil.addEventListener('change', aplica); aplica();
+
+    // En el móvil todos los flotantes (también el del asistente) se apartan mientras bajas leyendo, para no tapar el «+» de
+    // los productos, y vuelven al subir un poco o al pararte un momento.
+    let ultimo = scrollY, quieto2 = 0;
+    const fl = $('#flotantes');
+    addEventListener('scroll', () => {
+      if (!fl || !movil.matches) return;
+      const y = scrollY, d = y - ultimo; ultimo = y;
+      if (d > 6 && y > 120) fl.classList.add('aparta'); else if (d < -6) fl.classList.remove('aparta');
+      clearTimeout(quieto2); quieto2 = setTimeout(() => fl.classList.remove('aparta'), 1400);
+    }, { passive: true });
   }
 
-  /* ------------------------------------------------------------------ hojas que flotan */
-  // Hojitas de menta, ramas de canela y anís estrellado dibujadas en SVG; derivan despacio y se desplazan un poco con el
-  // scroll (paralaje). Pocas piezas y solo transform/opacity.
-  const PIEZAS = {
-    menta: '<svg viewBox="0 0 40 40"><path fill="#2E9E5B" d="M20 3c9 6 13 15 9 24-2 5-6 8-9 10-3-2-7-5-9-10C7 18 11 9 20 3Z"/><path fill="none" stroke="#1A6B3C" stroke-width="1.4" stroke-linecap="round" d="M20 7v29M20 15l-5-4m5 9 6-5m-6 11-5-4m5 9 6-5"/></svg>',
-    menta2: '<svg viewBox="0 0 40 40"><path fill="#5DB97F" d="M20 4c8 5 12 13 9 21-2 6-6 9-9 11-3-2-7-5-9-11C8 17 12 9 20 4Z"/><path fill="none" stroke="#2E7D4F" stroke-width="1.3" stroke-linecap="round" d="M20 8v27M20 16l-4-3m4 9 5-4"/></svg>',
-    canela: '<svg viewBox="0 0 60 20"><rect x="2" y="5" width="56" height="10" rx="5" fill="#A0612F"/><rect x="2" y="5" width="56" height="4" rx="2" fill="#C07A41"/><path d="M8 5v10M50 5v10" stroke="#7A451E" stroke-width="1.4"/></svg>',
-    anis: '<svg viewBox="0 0 40 40"><g fill="#7A451E" transform="translate(20 20)">' + Array.from({ length: 8 }, (_, i) => `<ellipse rx="4" ry="11" transform="rotate(${i * 45}) translate(0 -8)"/>`).join('') + '<circle r="4" fill="#B8783F"/></g></svg>',
-  };
-  const TIPOS = { portada: ['menta', 'menta2', 'canela', 'menta', 'anis', 'menta2'], suave: ['menta2', 'canela', 'menta', 'anis'] };
-  function hojas(caja) {
-    const tipos = TIPOS[caja.dataset.hojas] || TIPOS.suave;
-    const n = movil.matches ? Math.min(4, tipos.length) : tipos.length;
-    const piezas = [];
-    for (let i = 0; i < n; i++) {
-      const el = document.createElement('i'); el.innerHTML = PIEZAS[tipos[i]];
-      const z = 0.6 + ((i * 37) % 10) / 10; // profundidad 0,6 … 1,5
-      el.style.cssText = `left:${(8 + ((i * 53) % 84))}%;top:${(10 + ((i * 29) % 75))}%;--z:${z};--t:${14 + ((i * 7) % 10)}s;--d:${-i * 3.1}s;--g:${((i * 67) % 120) - 60}deg`;
-      if (z < 0.85) el.className = 'lejos'; if (z > 1.3) el.className = 'cerca';
-      caja.append(el); piezas.push({ el, z });
-    }
-    if (quieto.matches) return;
-    let rafId = 0;
-    const mueve = () => { rafId = 0; const r = caja.getBoundingClientRect(); const k = (r.top + r.height / 2 - innerHeight / 2) / innerHeight; piezas.forEach((p) => p.el.style.setProperty('--py', `${(-k * 60 * p.z).toFixed(1)}px`)); };
-    addEventListener('scroll', () => { if (!rafId) rafId = requestAnimationFrame(mueve); }, { passive: true });
-    mueve();
+  /* ------------------------------------------------------------------ carrusel de reseñas */
+  // La lista ya se desliza sola con el dedo (scroll-snap). Aquí se añaden puntos, flechas y el paso automático cada 6 s,
+  // que se para al tocar, pasar el ratón o enfocar, fuera de pantalla, con la pestaña oculta y con «reducir movimiento».
+  const lista = $('#resenasLista');
+  const items = lista ? $$('.resena', lista) : [];
+  if (items.length > 1) {
+    const caja = $('#resenas'), puntos = $('#resenasPuntos'), flechas = $('.resenas-flechas', caja);
+    let actual = 0, parado = false, enPantalla = false, reloj = 0;
+    // los puntos solo indican por dónde vas (se pasa con las flechas, el teclado o el dedo)
+    puntos.setAttribute('aria-hidden', 'true');
+    puntos.innerHTML = items.map(() => '<span class="resenas-punto"></span>').join('');
+    const botones = $$('.resenas-punto', puntos);
+    puntos.hidden = false; flechas.hidden = false;
+    items.forEach((li, i) => { li.setAttribute('aria-roledescription', 'reseña'); li.setAttribute('aria-label', `${i + 1} de ${items.length}`); });
+    const marca = (i) => { actual = i; botones.forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false')); };
+    const ve = (i, suave = true) => {
+      const n = (i + items.length) % items.length;
+      lista.scrollTo({ left: items[n].offsetLeft - lista.offsetLeft - parseFloat(getComputedStyle(lista).paddingLeft || 0), behavior: suave && !quieto.matches ? 'smooth' : 'auto' });
+      marca(n);
+    };
+    // qué tarjeta se ve: la más cercana al borde izquierdo de la lista
+    let espera = 0;
+    lista.addEventListener('scroll', () => { cancelAnimationFrame(espera); espera = requestAnimationFrame(() => {
+      const x = lista.scrollLeft; let mejor = 0, d = Infinity;
+      items.forEach((li, i) => { const dd = Math.abs(li.offsetLeft - lista.offsetLeft - x); if (dd < d) { d = dd; mejor = i; } });
+      marca(mejor);
+    }); }, { passive: true });
+    $$('.resenas-flecha', caja).forEach((b) => b.addEventListener('click', () => { ve(actual + Number(b.dataset.paso)); para(8000); }));
+    lista.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); ve(actual + (e.key === 'ArrowRight' ? 1 : -1)); } });
+    const sigue = () => { clearInterval(reloj); reloj = 0; if (!parado && enPantalla && !document.hidden && !quieto.matches) reloj = setInterval(() => ve(actual + 1), 6000); };
+    let vuelta = 0;
+    function para(ms) { parado = true; sigue(); clearTimeout(vuelta); if (ms) vuelta = setTimeout(() => { parado = false; sigue(); }, ms); }
+    caja.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') para(); });
+    caja.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { parado = false; sigue(); } });
+    caja.addEventListener('touchstart', () => para(9000), { passive: true });
+    caja.addEventListener('focusin', () => para());
+    caja.addEventListener('focusout', (e) => { if (!caja.contains(e.relatedTarget)) { parado = false; sigue(); } });
+    document.addEventListener('visibilitychange', sigue);
+    if ('IntersectionObserver' in window) new IntersectionObserver(([x]) => { enPantalla = x.isIntersecting; sigue(); }, { threshold: 0.4 }).observe(lista);
+    marca(0);
   }
-  // cajas extra en las secciones con aire
-  ['#destacados', '#como', '#visita'].forEach((sel) => { const s = $(sel); if (!s) return; const c = document.createElement('div'); c.className = 'hojas-flotan'; c.setAttribute('aria-hidden', 'true'); c.dataset.hojas = 'suave'; s.prepend(c); });
-  $$('[data-hojas]').forEach(hojas);
 
   /* ------------------------------------------------------------------ vapor sobre el té (WebGL) */
   // Ruido fractal deformado que sube, de la web de Kebab San Roque (preset «vapor»), pintado a baja resolución y a 30 fps

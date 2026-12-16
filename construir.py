@@ -28,7 +28,7 @@ def render(F):
     js = r"""
 const MC = require('./nucleo.js'); const P = require('./plantillas.js');
 let d = ''; process.stdin.on('data', (c) => d += c).on('end', () => { const F = JSON.parse(d);
-  process.stdout.write(JSON.stringify({ carta: P.cartaHTML(F), saltos: P.saltosHTML(F), destacados: P.destacadosHTML(F), horario: P.horarioHTML(F), leyenda: P.leyendaAlergenosHTML() })); });
+  process.stdout.write(JSON.stringify({ carta: P.cartaHTML(F), saltos: P.saltosHTML(F), destacados: P.destacadosHTML(F), horario: P.horarioHTML(F), leyenda: P.leyendaAlergenosHTML(), resenas: P.resenasHTML(F) })); });
 """
     r = subprocess.run(['node', '-e', js], input=json.dumps(F), capture_output=True, text=True, encoding='utf-8', cwd=AQUI)
     if r.returncode:
@@ -72,12 +72,12 @@ def main():
     logo = (AQUI / 'img' / 'logo.svg').read_text(encoding='utf-8').replace('<svg ', '<svg class="logo" ', 1)
     html = (AQUI / 'index.html').read_text(encoding='utf-8')
     for marca, cont in [('LOGO', logo), ('JSONLD', jsonld(F)), ('SALTOS', R['saltos']), ('CARTA', R['carta']), ('DESTACADOS', R['destacados']),
-                        ('HORARIO', R['horario']), ('LEYENDA', R['leyenda']), ('ALERGENOS', esc(F['alergenosTexto'])), ('DIRECCION', esc(f"{F['direccion']} · {F['ciudad']}")), ('TELEFONO', esc(F['telefono']))]:
+                        ('HORARIO', R['horario']), ('LEYENDA', R['leyenda']), ('RESENAS', R['resenas']), ('ALERGENOS', esc(F['alergenosTexto'])), ('DIRECCION', esc(f"{F['direccion']} · {F['ciudad']}")), ('TELEFONO', esc(F['telefono']))]:
         html = estampa(html, marca, cont)
     # enlaces con su destino ya en el HTML (funcionan sin JavaScript)
     import html as H
     F['ruta'] = 'https://www.google.com/maps/dir/?api=1&destination=' + f"{F['coords'][0]},{F['coords'][1]}"
-    for i, k in [('dMapa', 'mapa'), ('dFace', 'facebook'), ('dOpi', 'opiniones'), ('dOpi2', 'opiniones'), ('mapaVer', 'mapa'), ('mapaIr', 'ruta'), ('faceIr', 'facebook')]:
+    for i, k in [('dMapa', 'mapa'), ('dFace', 'facebook'), ('dOpi', 'opiniones'), ('dOpi2', 'opiniones'), ('dOpi3', 'opiniones'), ('dFace2', 'facebook'), ('mapaVer', 'mapa'), ('mapaIr', 'ruta'), ('faceIr', 'facebook')]:
         html = re.sub(rf'id="{i}" href="[^"]*"', f'id="{i}" href="{H.escape(F[k])}"', html)
     (AQUI / 'index.html').write_text(html, encoding='utf-8')
     n = sum(len(s['platos']) for s in F['secciones'])
