@@ -4,8 +4,8 @@ Web de MentaCanela Café Bar (Calle San Roque 8, Guadalajara): la carta completa
 pago en efectivo o con el móvil, seguimiento del pedido, botones de «llamar al camarero» y «pedir la cuenta», y un asistente
 que contesta sobre la carta y añade cosas al pedido.
 
-- Web: https://impactwere.github.io/mentacanela/ (con mesa: `?mesa=4`)
-- Panel del local: https://impactwere.github.io/mentacanela-panel/ (repositorio `impactwere/mentacanela-panel`)
+- Web: https://impactwere.com/mentacanela/ (con mesa: `?mesa=4`)
+- Panel del local: https://impactwere.com/mentacanela-panel/ (repositorio `impactwere/mentacanela-panel`)
 
 Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex` y el pago con el móvil es simulado.
 

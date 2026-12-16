@@ -51,7 +51,7 @@ def jsonld(F):
         'telephone': '+34 ' + F['telefono'], 'servesCuisine': ['Café', 'Té', 'Desayunos', 'Repostería casera'],
         'address': {'@type': 'PostalAddress', 'streetAddress': F['direccion'], 'postalCode': '19002', 'addressLocality': 'Guadalajara', 'addressCountry': 'ES'},
         'geo': {'@type': 'GeoCoordinates', 'latitude': F['coords'][0], 'longitude': F['coords'][1]},
-        'sameAs': [F['facebook']], 'openingHoursSpecification': horas, 'hasMenu': 'https://impactwere.github.io/mentacanela/#carta',
+        'sameAs': [F['facebook']], 'openingHoursSpecification': horas, 'hasMenu': 'https://impactwere.com/mentacanela/#carta',
     }
     return '<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False) + '</script>'
 

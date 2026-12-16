@@ -6,7 +6,7 @@
 - **Repositorio:** https://github.com/impactwere/mentacanela (público) · rama `main`
 - **Su sitio en la carpeta de trabajo:** `Proyectos/MentaCanela/WEB_mentacanela` (la marca `WEB_` dice qué es: web publicada)
 - **Qué es:** Web de MentaCanela: carta con pedidos en mesa por QR, pago y asistente
-- **Publicado en:** https://impactwere.github.io/mentacanela/
+- **Publicado en:** https://impactwere.com/mentacanela/
 
 Responde siempre en español.
 
@@ -31,7 +31,7 @@ Cambios grandes o arriesgados: rama (`git switch -c <nombre>`), `git push -u ori
 
 ## 3. Reglas de este repositorio
 
-- GitHub Pages: un push a `main` publica en https://impactwere.github.io/mentacanela/ .
+- GitHub Pages: un push a `main` publica en https://impactwere.com/mentacanela/ .
 - Los datos del negocio están en `ficha.json` → `python construir.py --panel` regenera la web y copia `nucleo.js`, `enlace.js`, `plantillas.js`, `ficha.js` y el logo al panel (`../WEB_mentacanela-panel`): si cambian, subir también el panel.
 - Los precios solo se calculan en `nucleo.js` (y en `crear_pedido` del SQL del panel): si cambia uno, cambiar el otro y pasar `pruebas/supabase.mjs` del panel.
 - Modo `demo` = canal público de ntfy.sh: nunca datos reales. El pago con el móvil es simulado y la web lo dice; nunca se enseña «pagado» sin cobro real (P19).
