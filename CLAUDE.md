@@ -1,0 +1,54 @@
+# Web de MentaCanela (demostración: carta con pedidos en mesa por QR, pago y asistente) · ImpactWere
+
+<!-- Generado por _Montaje/claude_md.py de la carpeta de trabajo (repositorio impactwere/impactwere). No edites lo de arriba de
+     «Notas propias»: cámbialo en ese script y vuelve a lanzarlo. Lo de «Notas propias» es tuyo y se conserva. -->
+
+- **Repositorio:** https://github.com/impactwere/mentacanela (público) · rama `main`
+- **Su sitio en la carpeta de trabajo:** `Proyectos/MentaCanela/WEB_mentacanela` (la marca `WEB_` dice qué es: web publicada)
+- **Qué es:** Web de MentaCanela: carta con pedidos en mesa por QR, pago y asistente
+- **Publicado en:** https://impactwere.github.io/mentacanela/
+
+Responde siempre en español.
+
+## 1. Antes de empezar CUALQUIER tarea (obligatorio, en este orden)
+
+1. `git status` → si hay archivos cambiados que no son de esta tarea, **para y pregunta** de quién son antes de tocar nada.
+2. `git fetch` y `git status -sb` → si la primera línea dice `behind` (o `detrás`), un compañero ha subido cambios: `git pull --ff-only`.
+   Si el pull no se puede hacer limpio (conflicto, o la rama se ha separado), **para y explica las dos versiones**; no lo resuelvas a ciegas.
+3. Si dice `ahead` (o `adelante`), hay commits de una sesión anterior sin subir: dilo y súbelos (punto 2 de abajo) antes de empezar lo nuevo.
+4. Lee la memoria del equipo antes de cambiar el comportamiento: `../../../Programas/PROGRAMA_memoria-bots/REGLAS.md` («Lo esencial») y `../../../Programas/PROGRAMA_memoria-bots/sectores/Restaurante.md`. Son fallos ya vistos: se aplican desde el principio.
+5. Es una web: lee `../../../Programas/PROGRAMA_memoria-bots/webs/REGLAS-WEB.md` antes de crear o cambiar nada.
+
+## 2. Al terminar cada cambio que funcione (obligatorio)
+
+1. Pruebas: ``node pruebas/nucleo.test.mjs` y `pruebas/pedido.mjs` (ver README)`. **Si fallan, no se sube**: arregla o deshaz, y dilo.
+2. `git add` solo de los archivos que has tocado (nunca `git add .` a ciegas), `git commit -m "qué cambia y por qué"` y **`git push`**.
+3. `git status -sb` otra vez: no debe quedar `ahead` ni archivos sin guardar. Si el push se rechaza porque alguien subió antes: `git pull --rebase`, pruebas otra vez y `git push`.
+4. Di qué has cambiado, qué has comprobado y qué no.
+
+Nunca: `git push --force`, reescribir la historia de la rama principal, saltarse comprobaciones (`--no-verify`), ni subir `.env`, claves, `datos/` o copias.
+Cambios grandes o arriesgados: rama (`git switch -c <nombre>`), `git push -u origin <nombre>` y *pull request* (`gh pr create`).
+
+## 3. Reglas de este repositorio
+
+- GitHub Pages: un push a `main` publica en https://impactwere.github.io/mentacanela/ .
+- Los datos del negocio están en `ficha.json` → `python construir.py --panel` regenera la web y copia `nucleo.js`, `enlace.js`, `plantillas.js`, `ficha.js` y el logo al panel (`../WEB_mentacanela-panel`): si cambian, subir también el panel.
+- Los precios solo se calculan en `nucleo.js` (y en `crear_pedido` del SQL del panel): si cambia uno, cambiar el otro y pasar `pruebas/supabase.mjs` del panel.
+- Modo `demo` = canal público de ntfy.sh: nunca datos reales. El pago con el móvil es simulado y la web lo dice; nunca se enseña «pagado» sin cobro real (P19).
+- Lo pendiente con el dueño está en el README («Por confirmar con el dueño»).
+- Datos reales de clientes: no se copian, no se pegan en herramientas externas y no se usan en pruebas ni simulaciones.
+- Las claves viven en `.env` (local) y en el servicio donde se despliega; aquí solo sus nombres. Si ves una clave en algo que se va a subir, para y avisa.
+
+## 4. Comandos
+
+- `python construir.py --panel` · `python pruebas/servidor.py . 8795` · `node pruebas/nucleo.test.mjs` · `CHROME=<chrome.exe> node pruebas/pedido.mjs http://127.0.0.1:8795` · `node pruebas/barrido.mjs` · `node pruebas/revisar.mjs .`
+
+## 5. El resto de ImpactWere
+
+Las reglas del equipo, el mapa de carpetas y todos los repositorios están en el `CLAUDE.md` de la raíz de la carpeta de trabajo (`../../../CLAUDE.md`).
+Para ver de un vistazo si algún repositorio tiene cambios sin subir o sin traer: `../../../COMPROBAR.cmd`.
+Si este repositorio está clonado suelto (sin la carpeta de trabajo): `gh repo clone impactwere/impactwere` y sigue su `README.md`.
+
+## Notas propias
+
+(Apunta aquí lo que aprendas de este repositorio que no esté en el código: decisiones, cuentas, trampas.)

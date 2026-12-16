@@ -1,0 +1,381 @@
+/* MentaCanela · la carta en vivo, el pedido en mesa y su seguimiento.
+   Reglas de la memoria aplicadas: el total lo recalcula quien recibe el pedido (P21) y aquí solo se enseña; nada sale como
+   «Pagado» sin cobro (P19: en la demostración se dice «pago simulado»); desayunos solo hasta su hora; alcohol con aviso de
+   +18 (P18); todo lo que escribe el visitante se pinta como texto (W0006); el botón de enviar se bloquea mientras envía (W0005);
+   precios con espacio fijo (W0059); si el canal falla, se dice y se ofrece pedirlo al camarero (W0004). */
+(() => {
+  'use strict';
+  const MC = window.MC, P = window.MCPlantillas, F0 = window.FICHA;
+  if (!MC || !P || !F0) return;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const cfg = window.MC_CONEXION || { modo: 'local' };
+  const enlace = window.MCEnlace.crear(cfg);
+  const lee = (k, d, s = localStorage) => { try { const v = s.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
+  const guarda = (k, v, s = localStorage) => { try { s.setItem(k, JSON.stringify(v)); } catch (_) { /* sin almacenamiento */ } };
+  const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let F = F0;
+
+  // ---------------------------------------------------------------- avisos cortos
+  let tToast = 0;
+  function aviso(txt) { const t = $('#toast'); t.textContent = txt; t.hidden = false; clearTimeout(tToast); tToast = setTimeout(() => { t.hidden = true; }, 2800); }
+
+  // ---------------------------------------------------------------- mesa (?mesa=4 desde el QR)
+  function leeMesa() {
+    const u = new URLSearchParams(location.search).get('mesa');
+    if (u !== null) {
+      const v = u === 'barra' ? 'barra' : Math.floor(Number(u));
+      if (v === 'barra' || (v >= 1 && v <= 80)) { guarda('mc-mesa', { v, ts: Date.now() }, sessionStorage); return v; }
+    }
+    const s = lee('mc-mesa', null, sessionStorage);
+    return s && Date.now() - s.ts < 6 * 3600e3 ? s.v : null;
+  }
+  let mesa = leeMesa();
+  function pintaMesa() {
+    const ok = mesa === 'barra' || (mesa >= 1 && mesa <= F.mesas);
+    if (!ok) mesa = null;
+    $('#mesaBarra').hidden = !mesa;
+    document.body.classList.toggle('con-mesa', !!mesa);
+    if (mesa) $('#mesaNum').textContent = mesa === 'barra' ? 'En barra' : `Mesa ${mesa}`;
+    $$('[data-aviso]').forEach((b) => { b.hidden = mesa === 'barra'; });
+  }
+
+  // ---------------------------------------------------------------- abierto / cerrado y horario
+  function pintaHorario() {
+    const e = MC.estado(F);
+    const pil = $('#pildora'); pil.dataset.abierto = e.abierto ? 'si' : 'no'; const pt = pil.lastElementChild; pt.textContent = e.abierto ? 'Abierto' : 'Cerrado'; const lg = document.createElement('span'); lg.className = 'pil-largo'; lg.textContent = e.abierto ? ` hasta las ${e.hasta}` : ' ahora'; pt.append(lg); pil.hidden = false;
+    const est = $('#estado'); est.dataset.abierto = e.abierto ? 'si' : 'no';
+    const sp = est.lastElementChild; sp.textContent = '';
+    const b = document.createElement('b'); b.textContent = e.abierto ? 'Abierto ahora' : 'Cerrado ahora';
+    sp.append(b, document.createTextNode(e.abierto ? ` · hasta las ${MC.horaTxt(e.hasta)}` : e.abre ? ` · abre ${e.abre}` : ''));
+    $$('.horario tr').forEach((tr) => tr.classList.toggle('hoy', Number(tr.dataset.dia) === e.dia));
+    $('#notaHorario').hidden = !!F.horarioConfirmado;
+    // desayunos fuera de hora
+    $$('.bloque[data-sec]').forEach((s) => { const sec = F.secciones.find((x) => x.id === s.dataset.sec); s.classList.toggle('fuera', !!(sec && sec.soloHasta && MC.ahora().min >= MC.aMin(sec.soloHasta))); });
+  }
+
+  // ---------------------------------------------------------------- carta en vivo
+  function pintaCarta() {
+    $('#cartaBloques').innerHTML = P.cartaHTML(F);
+    $('#saltos').innerHTML = P.saltosHTML(F);
+    $('#destRejilla').innerHTML = P.destacadosHTML(F);
+    $('.horario').innerHTML = P.horarioHTML(F);
+    observaSaltos(); filtra(); pintaHorario();
+  }
+  let ioSaltos = null;
+  function observaSaltos() {
+    if (!('IntersectionObserver' in window)) return;
+    if (ioSaltos) ioSaltos.disconnect();
+    const enlaces = $$('#saltos a');
+    ioSaltos = new IntersectionObserver((xs) => xs.forEach((x) => {
+      if (!x.isIntersecting) return;
+      enlaces.forEach((a) => { const si = a.getAttribute('href') === `#${x.target.id}`; a.setAttribute('aria-current', si ? 'true' : 'false'); if (si && a.scrollIntoView && !reducido()) { const c = $('#saltos'); c.scrollTo({ left: a.offsetLeft - c.clientWidth / 2 + a.clientWidth / 2, behavior: 'smooth' }); } });
+    }), { rootMargin: '-40% 0px -55% 0px' });
+    $$('.bloque').forEach((b) => ioSaltos.observe(b));
+  }
+  // buscador: nombre, descripción, etiquetas y palabras clave
+  function filtra() {
+    const q = MC.norm($('#buscar').value);
+    let hay = 0;
+    $$('#cartaBloques .bloque').forEach((s) => {
+      let n = 0;
+      $$('[data-id]', s).forEach((el) => {
+        const p = MC.plato(F, el.dataset.id); if (!p) return;
+        const txt = MC.norm([p.nombre, p.corto, p.desc, ...(p.claves || []), ...(p.etiquetas || []).map((e) => F.etiquetas?.[e]?.txt || '')].join(' '));
+        const si = !q || q.split(' ').every((w) => txt.includes(w));
+        el.classList.toggle('oculto-busqueda', !si); if (si) n++;
+      });
+      s.classList.toggle('oculto-busqueda', !n); hay += n;
+    });
+    $('#sinResultados').hidden = !q || hay > 0;
+  }
+
+  // ---------------------------------------------------------------- carrito
+  const CARRO = 'mc-carrito';
+  let carro = lee(CARRO, []).filter((l) => l && l.id && l.cant > 0);
+  const claveLinea = (l) => JSON.stringify([l.id, l.sel || {}, l.nota || '']);
+  function guardaCarro() { guarda(CARRO, carro); pintaContador(); }
+  function lineasValidas() { return carro.map((l) => ({ l, r: MC.validaLinea(F, l) })); }
+  function totalCarro() { return MC.redondea(lineasValidas().reduce((s, x) => s + (x.r.ok ? x.r.linea.importe : 0), 0)); }
+  function pintaContador() {
+    const n = carro.reduce((s, l) => s + l.cant, 0);
+    const c = $('#cuentaPedido'); c.textContent = n; c.hidden = !n;
+    $('#btnPedido').setAttribute('aria-label', n ? `Ver mi pedido: ${n} ${n === 1 ? 'cosa' : 'cosas'}` : 'Ver mi pedido');
+    const barra = $('#barraPedido'); barra.hidden = !n;
+    document.body.classList.toggle('con-barra', !!n);
+    if (n) { $('#barraTxt').textContent = `Ver mi pedido · ${n}`; $('#barraTotal').textContent = MC.euros(totalCarro()); }
+  }
+  function anadeLinea(l) {
+    const r = MC.validaLinea(F, l);
+    if (!r.ok) { aviso(r.error); return false; }
+    const k = claveLinea(l); const ya = carro.find((x) => claveLinea(x) === k);
+    if (ya) ya.cant = Math.min(20, ya.cant + l.cant); else carro.push({ id: l.id, cant: l.cant, sel: l.sel || {}, nota: l.nota || '' });
+    guardaCarro();
+    const b = $('#btnPedido'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
+    aviso(`Añadido: ${l.cant > 1 ? `${l.cant} × ` : ''}${r.linea.nombre}`);
+    return true;
+  }
+  /** Añadir desde la carta o el asistente: si tiene opciones, abre la ficha. */
+  function anadir(id, origen) {
+    const p = MC.plato(F, id); if (!p) return;
+    const fh = MC.fueraDeHora(p); if (fh) { aviso(`${fh}.`); return; }
+    if (p.agotado) { aviso(`${p.corto || p.nombre} está agotado ahora mismo.`); return; }
+    if ((p.grupos || []).length) abreFicha(id, origen); else anadeLinea({ id, cant: 1, sel: {}, nota: '' });
+  }
+
+  // ---------------------------------------------------------------- ficha de un producto
+  const ficha = $('#ficha');
+  let fichaP = null, fichaCant = 1, origenFicha = null;
+  const DEFECTO = new Set(['blanco', 'normal', 'sin']);
+  function abreFicha(id, origen) {
+    const p = MC.plato(F, id); if (!p) return;
+    fichaP = p; fichaCant = 1; origenFicha = origen || document.activeElement;
+    const fo = $('#fichaFoto'); fo.innerHTML = ''; fo.classList.toggle('sin', !p.foto);
+    if (p.foto) { const i = document.createElement('img'); i.src = P.foto(p.foto); i.alt = p.nombre; i.width = 800; i.height = 500; fo.append(i); }
+    $('#fichaSec').textContent = p.secNombre;
+    $('#fichaNombre').textContent = p.nombre;
+    $('#fichaEtq').innerHTML = (p.etiquetas || []).filter((e) => F.etiquetas?.[e]).length ? `<span class="etqs">${(p.etiquetas || []).filter((e) => F.etiquetas?.[e]).map((e) => `<span class="etq etq-${P.esc(e)}">${P.esc(F.etiquetas[e].txt)}</span>`).join('')}</span>` : '';
+    $('#fichaDesc').textContent = p.desc || '';
+    const av = $('#fichaAviso'); const fh = MC.fueraDeHora(p);
+    av.hidden = !(fh || p.agotado); av.textContent = p.agotado ? 'Agotado ahora mismo.' : fh ? `${fh}.` : '';
+    const g = $('#fichaGrupos'); g.innerHTML = '';
+    for (const gid of p.grupos || []) {
+      const gr = MC.grupo(F, gid); if (!gr) continue;
+      const fs = document.createElement('fieldset'); fs.className = 'grupo'; fs.dataset.grupo = gid;
+      const lg = document.createElement('legend'); lg.textContent = gr.nombre;
+      const req = document.createElement('small'); req.textContent = gr.tipo === 'uno' ? (gr.obligatorio ? 'Elige una' : 'Opcional') : gr.min ? (/\d/.test(gr.nombre) ? 'Obligatorio' : `Elige ${gr.min}`) : `Opcional${gr.max ? ` · hasta ${gr.max}` : ''}`;
+      lg.append(' ', req); fs.append(lg);
+      const ops = document.createElement('div'); ops.className = 'ops';
+      for (const it of gr.items) {
+        const lab = document.createElement('label'); lab.className = 'op';
+        const inp = document.createElement('input'); inp.type = gr.tipo === 'uno' ? 'radio' : 'checkbox'; inp.name = `g-${gid}`; inp.value = it.id;
+        if (gr.tipo === 'uno' && gr.obligatorio && DEFECTO.has(it.id)) inp.checked = true;
+        const sp = document.createElement('span'); sp.textContent = it.nombre;
+        if (Number(it.precio) > 0) { const sm = document.createElement('small'); sm.textContent = `+${MC.euros(it.precio)}`; sp.append(' ', sm); }
+        lab.append(inp, sp); ops.append(lab);
+      }
+      fs.append(ops); g.append(fs);
+    }
+    $('#fichaNota').value = '';
+    $('#fichaError').hidden = true;
+    const puede = !fh && !p.agotado;
+    $('#fichaAnadir').disabled = !puede; $('#fichaMenos').disabled = !puede; $('#fichaMas').disabled = !puede;
+    pintaFicha();
+    if (!ficha.open) ficha.showModal();
+    $('.hoja-cuerpo', ficha).scrollTop = 0;
+    if (location.hash !== `#plato-${p.id}`) history.replaceState(null, '', `#plato-${p.id}`);
+  }
+  function selFicha() {
+    const sel = {};
+    $$('.grupo', ficha).forEach((fs) => { const v = $$('input:checked', fs).map((i) => i.value); if (v.length) sel[fs.dataset.grupo] = v; });
+    return sel;
+  }
+  function pintaFicha() {
+    if (!fichaP) return;
+    // límite de «varios»: al llegar al máximo, se bloquean las demás casillas
+    $$('.grupo', ficha).forEach((fs) => { const gr = MC.grupo(F, fs.dataset.grupo); if (gr.tipo !== 'varios' || !gr.max) return; const n = $$('input:checked', fs).length; $$('input', fs).forEach((i) => { i.disabled = !i.checked && n >= gr.max; }); });
+    $('#fichaCant').textContent = fichaCant;
+    const u = MC.precioUnidad(F, fichaP, selFicha());
+    $('#fichaAnadir').textContent = `Añadir · ${MC.euros(u * fichaCant)}`;
+  }
+  ficha.addEventListener('change', pintaFicha);
+  $('#fichaMenos').addEventListener('click', () => { fichaCant = Math.max(1, fichaCant - 1); pintaFicha(); });
+  $('#fichaMas').addEventListener('click', () => { fichaCant = Math.min(20, fichaCant + 1); pintaFicha(); });
+  $('#fichaAnadir').addEventListener('click', () => {
+    const l = { id: fichaP.id, cant: fichaCant, sel: selFicha(), nota: $('#fichaNota').value };
+    const r = MC.validaLinea(F, l);
+    if (!r.ok) { const e = $('#fichaError'); e.textContent = r.error.replace(/^[^:]+: /, ''); e.hidden = false; return; }
+    if (anadeLinea(l)) ficha.close('ok');
+  });
+  ficha.addEventListener('close', () => {
+    if (location.hash.startsWith('#plato-')) history.replaceState(null, '', location.pathname + location.search);
+    if (origenFicha && document.contains(origenFicha)) origenFicha.focus({ preventScroll: true });
+  });
+  ficha.addEventListener('click', (e) => { if (e.target === ficha) ficha.close('cancelar'); });
+
+  // clics en la carta (delegados: la carta se repinta con los datos del panel)
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-anade]'); if (a) { e.preventDefault(); anadir(a.dataset.anade, a); return; }
+    const b = e.target.closest('[data-abre]'); if (b) { e.preventDefault(); abreFicha(b.dataset.abre, b); }
+  });
+
+  // ---------------------------------------------------------------- mi pedido
+  const dlgPedido = $('#pedido');
+  function opcionesMesa() {
+    const s = $('#mesaSelect'); const val = s.value; s.innerHTML = '<option value="">Elige tu mesa</option>';
+    for (let i = 1; i <= F.mesas; i++) { const o = document.createElement('option'); o.value = String(i); o.textContent = `Mesa ${i}`; s.append(o); }
+    const o = document.createElement('option'); o.value = 'barra'; o.textContent = 'Estoy en la barra'; s.append(o);
+    s.value = val;
+  }
+  function pintaPedido() {
+    const ul = $('#pedidoLineas'); ul.innerHTML = '';
+    const vacio = !carro.length;
+    $('#pedidoVacio').hidden = !vacio; $('#pedidoDatos').hidden = vacio; $('#pedidoPie').hidden = vacio;
+    lineasValidas().forEach(({ l, r }, i) => {
+      const li = document.createElement('li'); li.className = 'linea';
+      const p = MC.plato(F, l.id);
+      const n = document.createElement('span'); n.className = 'linea-n'; n.textContent = `${l.cant} × ${p ? p.corto || p.nombre : 'Producto que ya no está'}`;
+      const pr = document.createElement('span'); pr.className = 'linea-pr'; pr.textContent = r.ok ? MC.euros(r.linea.importe) : '—';
+      li.append(n, pr);
+      const ex = [r.ok ? r.linea.eleccion : r.error, l.nota ? `«${l.nota}»` : ''].filter(Boolean).join(' · ');
+      if (ex) { const e = document.createElement('span'); e.className = 'linea-e'; e.textContent = ex; if (!r.ok) e.style.color = 'var(--rojo)'; li.append(e); }
+      const ctl = document.createElement('div'); ctl.className = 'linea-ctl';
+      const menos = document.createElement('button'); menos.type = 'button'; menos.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>'; menos.setAttribute('aria-label', 'Quitar uno');
+      const out = document.createElement('output'); out.textContent = l.cant;
+      const mas = document.createElement('button'); mas.type = 'button'; mas.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>'; mas.setAttribute('aria-label', 'Añadir uno');
+      const quitar = document.createElement('button'); quitar.type = 'button'; quitar.className = 'quitar'; quitar.textContent = 'Quitar';
+      menos.addEventListener('click', () => { if (l.cant > 1) l.cant--; else carro.splice(i, 1); guardaCarro(); pintaPedido(); });
+      mas.addEventListener('click', () => { l.cant = Math.min(20, l.cant + 1); guardaCarro(); pintaPedido(); });
+      quitar.addEventListener('click', () => { carro.splice(i, 1); guardaCarro(); pintaPedido(); });
+      ctl.append(menos, out, mas, quitar); li.append(ctl); ul.append(li);
+    });
+    // mesa
+    const fija = $('#mesaFija');
+    if (mesa) { fija.hidden = false; fija.textContent = mesa === 'barra' ? 'Estás en la barra' : `Mesa ${mesa} · te lo llevamos aquí`; $('#mesaElegir').hidden = true; }
+    else { fija.hidden = true; $('#mesaElegir').hidden = false; opcionesMesa(); }
+    // pagos disponibles
+    $$('#pagos input').forEach((i) => { const ok = !!(F.pagos || {})[i.value]; i.disabled = !ok; i.closest('.pago').hidden = !ok; if (!ok) i.checked = false; });
+    const vp = lineasValidas();
+    $('#avisoAlcohol').hidden = !vp.some((x) => x.r.ok && x.r.linea.alcohol);
+    const e = MC.estado(F);
+    const ah = $('#avisoHorario');
+    ah.hidden = e.abierto;
+    if (!e.abierto) ah.textContent = `Ahora el local está cerrado${e.abre ? ` (abre ${e.abre})` : ''}. En esta demostración puedes probar el pedido igualmente.`;
+    $('#pedidoTotal').textContent = MC.euros(totalCarro());
+    pintaMisPedidosEnlace();
+  }
+  function abrePedido() { $('#pedidoError').hidden = true; pintaPedido(); if (!dlgPedido.open) dlgPedido.showModal(); }
+  $('#btnPedido').addEventListener('click', () => { if (!carro.length && misPedidos().length) abreSeguimiento(); else abrePedido(); });
+  $('#barraBtn').addEventListener('click', abrePedido);
+  $('#irCarta').addEventListener('click', () => { dlgPedido.close(); $('#carta').scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth' }); });
+  dlgPedido.addEventListener('click', (e) => { if (e.target === dlgPedido) dlgPedido.close('cancelar'); });
+  function pintaMisPedidosEnlace() {
+    let a = $('#verMisPedidos');
+    const hay = misPedidos().length;
+    if (!hay) { if (a) a.remove(); return; }
+    if (!a) { a = document.createElement('button'); a.type = 'button'; a.id = 'verMisPedidos'; a.className = 'boton boton-sec'; a.style.marginTop = '10px'; a.addEventListener('click', () => { dlgPedido.close(); abreSeguimiento(); }); $('#pedidoTitulo').after(a); }
+    a.textContent = hay === 1 ? 'Ver cómo va mi pedido' : `Ver cómo van mis ${hay} pedidos`;
+  }
+
+  let enviando = false;
+  async function enviar(pagoDemo) {
+    if (enviando) return;
+    const err = $('#pedidoError'); err.hidden = true;
+    const mesaElegida = mesa || ($('#mesaSelect').value === 'barra' ? 'barra' : Number($('#mesaSelect').value) || null);
+    const pago = ($('#pagos input:checked') || {}).value || null;
+    const r = MC.validaPedido(F, { mesa: mesaElegida, pago, nota: $('#pedidoNota').value, lineas: carro });
+    if (!r.ok) { err.textContent = r.errores[0]; err.hidden = false; return; }
+    if (pago === 'movil' && !pagoDemo) {
+      // el cobro real (Redsys) va en un servidor; sin él, en producción no se simula nada (P19)
+      if (enlace.modo === 'supabase') { err.textContent = 'El pago con el móvil aún no está activo. Elige «En efectivo» y paga al camarero.'; err.hidden = false; return; }
+      abrePago(r.pedido.total); return;
+    }
+    enviando = true;
+    const btn = $('#pedidoEnviar'); const txt = btn.textContent; btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo }));
+      const mio = { id: res.id, codigo: res.codigo, token: res.token, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, ts: Date.now(), estado: 'nuevo', pagado: false,
+        resumen: r.pedido.lineas.map((l) => `${l.cant} × ${l.nombre}`).join(', ') };
+      const l = misPedidos(); l.unshift(mio); guarda('mc-mis-pedidos', l.slice(0, 12));
+      carro = []; guardaCarro(); $('#pedidoNota').value = '';
+      if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, sessionStorage); pintaMesa(); }
+      dlgPedido.close('ok');
+      sigue(mio); abreSeguimiento();
+    } catch (e) {
+      err.textContent = 'No se ha podido enviar el pedido. Comprueba la conexión y vuelve a intentarlo; si sigue fallando, pídeselo al camarero.';
+      err.hidden = false;
+    } finally { enviando = false; btn.disabled = false; btn.textContent = txt; }
+  }
+  $('#pedidoEnviar').addEventListener('click', () => enviar(false));
+
+  // ---------------------------------------------------------------- pago simulado (demostración)
+  const dlgPago = $('#pago');
+  function abrePago(total) {
+    $('#pagoImporte').textContent = MC.euros(total); $('#pagoEstado').textContent = '';
+    $('#pagoConfirmar').disabled = false; $('#pagoConfirmar').textContent = 'Pagar (simulado)';
+    dlgPago.showModal();
+  }
+  $('#pagoCancelar').addEventListener('click', () => dlgPago.close('cancelar'));
+  $('#pagoConfirmar').addEventListener('click', () => {
+    const b = $('#pagoConfirmar'); b.disabled = true; b.textContent = 'Procesando…'; $('#pagoEstado').textContent = 'Conectando con el banco (simulado)…';
+    setTimeout(() => { $('#pagoEstado').textContent = 'Pago simulado aceptado. Enviando tu pedido…'; setTimeout(() => { dlgPago.close('ok'); enviar(true); }, reducido() ? 0 : 500); }, reducido() ? 0 : 1100);
+  });
+
+  // ---------------------------------------------------------------- seguimiento de mis pedidos
+  const dlgSeg = $('#seguimiento');
+  function misPedidos() { return lee('mc-mis-pedidos', []).filter((p) => p && p.id && Date.now() - p.ts < 12 * 3600e3); }
+  const seguidos = new Map();
+  function sigue(p) {
+    if (seguidos.has(p.id)) return;
+    seguidos.set(p.id, enlace.seguirPedido(p.id, p.token, ({ estado, pagado }) => {
+      const l = lee('mc-mis-pedidos', []); const x = l.find((y) => y.id === p.id); if (!x) return;
+      const cambio = x.estado !== estado || x.pagado !== pagado;
+      x.estado = estado; x.pagado = pagado; guarda('mc-mis-pedidos', l);
+      if (cambio) { if (dlgSeg.open) pintaSeguimiento(); if (estado === 'preparando') aviso(`Tu pedido ${x.codigo} ya se está preparando`); if (estado === 'servido') aviso(`Pedido ${x.codigo} servido. ¡Que aproveche!`); }
+    }));
+  }
+  function pintaSeguimiento() {
+    const c = $('#segLista'); c.innerHTML = '';
+    const l = misPedidos();
+    $('#segTitulo').textContent = l.length ? (l.some((p) => p.estado !== 'servido' && p.estado !== 'cancelado') ? 'Tu pedido está en barra' : 'Tus pedidos de hoy') : 'Aún no has pedido nada';
+    for (const p of l) {
+      const d = document.createElement('div'); d.className = 'seg';
+      const cab = document.createElement('div'); cab.className = 'seg-cab';
+      const cod = document.createElement('span'); cod.className = 'seg-cod'; cod.textContent = `Pedido ${p.codigo}`;
+      const me = document.createElement('span'); me.className = 'seg-mesa'; me.textContent = p.mesa === 'barra' ? 'En barra' : `Mesa ${p.mesa}`;
+      cab.append(cod, me); d.append(cab);
+      if (p.estado === 'cancelado') { const x = document.createElement('p'); x.className = 'seg-anulado'; x.textContent = 'El local ha anulado este pedido. Pregunta en barra.'; d.append(x); }
+      else {
+        const ol = document.createElement('ol'); ol.className = 'seg-pasos';
+        const orden = ['nuevo', 'preparando', 'servido']; const i = Math.max(0, orden.indexOf(p.estado));
+        orden.forEach((k, j) => { const li = document.createElement('li'); li.textContent = MC.ESTADOS[k]; if (j < i) li.className = 'hecho'; if (j === i) li.className = j === 2 ? 'hecho' : 'ahora'; ol.append(li); });
+        d.append(ol);
+      }
+      const res = document.createElement('p'); res.className = 'seg-res';
+      const pagoTxt = p.pago === 'movil' ? (p.pagoDemo ? 'Pago simulado con el móvil (demostración, no se ha cobrado nada)' : 'Pago con el móvil pendiente') : p.pagado ? 'Pagado en efectivo' : 'Pagas en efectivo al camarero';
+      res.textContent = `${p.resumen} · ${MC.euros(p.total)} · ${pagoTxt}`;
+      d.append(res); c.append(d);
+    }
+  }
+  function abreSeguimiento() { misPedidos().forEach(sigue); pintaSeguimiento(); if (!dlgSeg.open) dlgSeg.showModal(); setTimeout(() => $('#segCuerpo').focus({ preventScroll: true }), 50); }
+  $('#segMas').addEventListener('click', () => { dlgSeg.close(); $('#carta').scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth' }); });
+  dlgSeg.addEventListener('click', (e) => { if (e.target === dlgSeg) dlgSeg.close(); });
+
+  // ---------------------------------------------------------------- llamar al camarero / pedir la cuenta
+  const ultimoAviso = {};
+  $$('[data-aviso]').forEach((b) => b.addEventListener('click', async () => {
+    const tipo = b.dataset.aviso;
+    if (!mesa || mesa === 'barra') return;
+    if (Date.now() - (ultimoAviso[tipo] || 0) < 30000) { aviso('Ya hemos avisado: enseguida vienen.'); return; }
+    b.disabled = true;
+    try { await enlace.avisar(mesa, tipo); ultimoAviso[tipo] = Date.now(); aviso(tipo === 'cuenta' ? `Hemos pedido la cuenta de la mesa ${mesa}.` : `Hemos avisado al camarero: mesa ${mesa}.`); }
+    catch (_) { aviso('No se ha podido avisar. Haz una seña al camarero, por favor.'); }
+    finally { b.disabled = false; }
+  }));
+
+  // ---------------------------------------------------------------- cabecera, datos y arranque
+  function datos() {
+    $('#dMapa').href = F.mapa; $('#dFace').href = F.facebook; $('#dOpi').href = F.opiniones; $('#dOpi2').href = F.opiniones;
+    $('#dTel').href = `tel:+34${String(F.telefono).replace(/\D/g, '')}`; $('#dTel').textContent = F.telefono;
+    const panel = $('.demo-franja a'); if (panel && cfg.panel) panel.href = cfg.panel;
+  }
+  const cab = $('#cab'), portada = $('#inicio');
+  if ('IntersectionObserver' in window) new IntersectionObserver(([x]) => cab.classList.toggle('solida', !x.isIntersecting), { rootMargin: '-80px 0px 0px 0px' }).observe(portada);
+  $('#buscar').addEventListener('input', filtra);
+  function abreDesdeHash() { const m = /^#plato-([a-z0-9-]+)$/.exec(location.hash); if (m && MC.plato(F, m[1])) abreFicha(m[1]); }
+  window.addEventListener('hashchange', abreDesdeHash);
+
+  async function carga() {
+    const parche = await enlace.cargarCarta();
+    if (parche) { const C = enlace.modo === 'supabase' ? parche : MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); } }
+  }
+  enlace.alCambiarCarta((parche) => { const C = MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); } });
+
+  datos(); pintaMesa(); pintaContador(); observaSaltos(); pintaHorario(); filtra();
+  setInterval(pintaHorario, 60000);
+  misPedidos().forEach(sigue);
+  carga().finally(abreDesdeHash);
+
+  // para el asistente y las pruebas
+  window.MCWeb = { anadir, anadeLinea, abreFicha, abrePedido, abreSeguimiento, F: () => F, carro: () => carro, mesa: () => mesa, enlace, totalCarro };
+})();

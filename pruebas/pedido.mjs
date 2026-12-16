@@ -1,0 +1,159 @@
+// Recorrido completo en un navegador de verdad y en modo «local» (nada sale a internet):
+// cliente en la mesa 4 → añade, elige opciones, pide en efectivo y con el móvil (simulado) → el panel lo recibe con
+// el total recalculado → cambia el estado → el cliente lo ve; avisos al camarero; corte de desayunos; asistente; XSS.
+//   CHROME=<chrome.exe> node pruebas/pedido.mjs [http://127.0.0.1:8795] [--fotos carpeta]
+import { requiere, espera, PERMITIDOS } from './barrido.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const BASE = (process.argv.find((a) => /^https?:/.test(a)) || 'http://127.0.0.1:8795').replace(/\/$/, '');
+const iFotos = process.argv.indexOf('--fotos'); const FOTOS = iFotos > 0 ? process.argv[iFotos + 1] : null;
+const puppeteer = requiere('puppeteer-core');
+const CANAL = `prueba-${Date.now().toString(36)}`;
+const MIERCOLES_10 = Date.parse('2026-12-16T09:00:00Z'); // miércoles 10:00 en Madrid (abierto, hora de desayunos)
+let bien = 0, mal = 0;
+const ok = (c, txt, extra = '') => { if (c) { bien++; console.log(`  ✓ ${txt}`); } else { mal++; console.log(`  ✗ ${txt} ${extra}`); } };
+
+const nav = await puppeteer.launch({ executablePath: process.env.CHROME, headless: true, args: ['--no-sandbox', '--lang=es-ES'] });
+async function abre(ruta, { ancho = 390, alto = 844 } = {}) {
+  const p = await nav.newPage();
+  const errores = [];
+  await p.setViewport({ width: ancho, height: alto, isMobile: ancho < 800, hasTouch: ancho < 800 });
+  await p.setRequestInterception(true);
+  p.on('request', (r) => {
+    const u = r.url();
+    if (/\/conexion\.js(\?|$)/.test(u)) return r.respond({ status: 200, contentType: 'text/javascript', body: `window.MC_CONEXION={modo:'local',canal:'${CANAL}',supabase:{url:'',clave:''},panel:''};` });
+    if (!PERMITIDOS.test(u)) return r.abort();
+    r.continue();
+  });
+  p.on('pageerror', (e) => errores.push(String(e.message || e)));
+  p.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED|Failed to load resource/.test(m.text())) errores.push(m.text()); });
+  await p.evaluateOnNewDocument((t) => {
+    let mc; Object.defineProperty(window, 'MC', { configurable: true, get: () => mc, set: (v) => { mc = v; v.fijaReloj(t); } });
+  }, MIERCOLES_10);
+  await p.goto(BASE + ruta, { waitUntil: 'networkidle0' });
+  await espera(300);
+  return { p, errores };
+}
+const carro = (p) => p.evaluate(() => window.MCWeb.carro().map((l) => ({ ...l })));
+
+try {
+  console.log(`Canal de prueba: ${CANAL}`);
+  // ---------------------------------------------------------------- «panel» simulado en otra pestaña (mismo origen)
+  const { p: panel } = await abre('/', { ancho: 1366, alto: 768 });
+  await panel.evaluate((canal) => { localStorage.clear(); window.__ev = []; window.__en = window.MCEnlace.crear({ modo: 'local', canal }); window.__en.escuchar((e) => window.__ev.push(e)); }, CANAL);
+
+  // ---------------------------------------------------------------- cliente en la mesa 4
+  const { p: cli, errores } = await abre('/?mesa=4');
+  console.log('Cliente (mesa 4, móvil 390 px):');
+  ok(await cli.$eval('#mesaBarra', (e) => !e.hidden), 'se ve la barra de la mesa');
+  ok((await cli.$eval('#mesaNum', (e) => e.textContent)) === 'Mesa 4', 'dice «Mesa 4»');
+  ok((await cli.$eval('#pildora', (e) => e.dataset.abierto)) === 'si', 'miércoles 10:00 sale abierto');
+  ok(await cli.$$eval('#cartaBloques .bloque', (x) => x.length) === 9, 'pinta las 9 partes de la carta');
+  const anchos = await cli.evaluate(() => [innerWidth, document.documentElement.scrollWidth, document.body.scrollWidth]);
+  ok(anchos[0] === 390 && anchos[1] <= 390 && anchos[2] <= 390, `nada desborda a lo ancho (${anchos.join(' / ')})`);
+
+  await cli.click('[data-anade="red-velvet"]'); await espera(150);
+  ok((await carro(cli)).length === 1, 'la Red Velvet (sin opciones) entra directa al pedido');
+
+  await cli.click('[data-anade="d-tostada-tomate"]'); await espera(400);
+  ok(await cli.$eval('#ficha', (d) => d.open), 'la tostada (con opciones) abre su ficha');
+  await cli.evaluate(() => { document.querySelectorAll('#fichaGrupos fieldset').forEach((fs) => { if (fs.querySelector('input[type=radio]') && !fs.querySelector('input:checked')) fs.querySelector('input').click(); }); });
+  await cli.click('#fichaMas'); await espera(100);
+  const txtBoton = await cli.$eval('#fichaAnadir', (b) => b.textContent);
+  await cli.click('#fichaAnadir'); await espera(300);
+  const c2 = await carro(cli);
+  ok(c2.length === 2 && c2[1].cant === 2, 'añade 2 tostadas con sus opciones', JSON.stringify(c2));
+  ok(/Añadir · \d/.test(txtBoton), `el botón enseña el importe (${txtBoton.trim()})`);
+
+  // búsqueda
+  await cli.type('#buscar', 'zanahoria'); await espera(150);
+  const vis = await cli.$$eval('#cartaBloques [data-id]', (xs) => xs.filter((x) => !x.closest('.oculto-busqueda')).map((x) => x.dataset.id));
+  ok(vis.includes('tarta-zanahoria') && !vis.includes('red-velvet') && vis.length < 10, `el buscador filtra (${vis.join(', ')})`);
+  await cli.$eval('#buscar', (i) => { i.value = ''; i.dispatchEvent(new Event('input')); });
+
+  // pedido en efectivo con nota maliciosa
+  await cli.click('#barraBtn'); await espera(400);
+  ok(await cli.$eval('#pedido', (d) => d.open), 'se abre «Mi pedido»');
+  ok(/Mesa 4/.test(await cli.$eval('#mesaFija', (e) => e.textContent)), 'la mesa viene fijada por el QR');
+  await cli.click('#pagos input[value="efectivo"]');
+  await cli.type('#pedidoNota', '<img src=x onerror="window.__xss=1">sin hielo');
+  const totalWeb = await cli.$eval('#pedidoTotal', (e) => e.textContent);
+  await cli.click('#pedidoEnviar'); await espera(700);
+  ok(await cli.$eval('#seguimiento', (d) => d.open), 'tras enviar se abre el seguimiento');
+  ok((await carro(cli)).length === 0, 'el carrito se vacía');
+
+  const ped = await panel.evaluate(() => window.__ev.filter((e) => e.t === 'pedido'));
+  ok(ped.length === 1 && ped[0].mesa === 4, 'el panel recibe el pedido de la mesa 4', JSON.stringify(ped).slice(0, 200));
+  const re = await panel.evaluate((p) => MC.validaPedido(window.FICHA, { mesa: p.mesa, pago: p.pago, nota: p.nota, lineas: p.lineas }), ped[0]);
+  ok(re.ok && Math.abs(re.pedido.total - ped[0].total) < 0.001, `el total cuadra al recalcularlo en el panel (${ped[0].total} €, la web decía ${totalWeb})`);
+  ok(ped[0].nota.includes('<img'), 'la nota llega como texto literal');
+
+  await panel.evaluate((id) => window.__en.cambiarEstado(id, 'preparando'), ped[0].id); await espera(500);
+  const pasoAhora = await cli.$$eval('.seg-pasos li', (xs) => xs.findIndex((x) => x.classList.contains('ahora')));
+  ok(pasoAhora === 1, 'el cliente ve «preparando» al momento');
+  await panel.evaluate((id) => window.__en.cambiarEstado(id, 'servido', { pagado: true }), ped[0].id); await espera(500);
+  ok(/Pagado en efectivo/.test(await cli.$eval('#segLista', (e) => e.textContent)), 'servido y cobrado en efectivo se refleja');
+  await cli.keyboard.press('Escape'); await espera(200);
+
+  // avisos
+  await cli.click('[data-aviso="camarero"]'); await espera(400);
+  await cli.click('[data-aviso="cuenta"]'); await espera(400);
+  const av = await panel.evaluate(() => window.__ev.filter((e) => e.t === 'aviso').map((e) => `${e.mesa}:${e.tipo}`));
+  ok(av.includes('4:camarero') && av.includes('4:cuenta'), `llegan los avisos (${av.join(', ')})`);
+  await cli.click('[data-aviso="camarero"]'); await espera(300);
+  ok((await panel.evaluate(() => window.__ev.filter((e) => e.t === 'aviso').length)) === 2, 'un segundo aviso seguido no se repite (30 s)');
+
+  // pago con el móvil (simulado)
+  await cli.click('[data-anade="cafe"]'); await espera(400);
+  if (await cli.$eval('#ficha', (d) => d.open)) {
+    await cli.evaluate(() => { document.querySelectorAll('#fichaGrupos fieldset').forEach((fs) => { if (fs.querySelector('input[type=radio]') && !fs.querySelector('input:checked')) fs.querySelector('input').click(); }); });
+    await cli.click('#fichaAnadir'); await espera(300);
+  }
+  ok((await carro(cli)).length === 1, 'el café entra al pedido tras elegir cómo');
+  await cli.click('#barraBtn'); await espera(400);
+  await cli.click('#pagos input[value="movil"]');
+  await cli.click('#pedidoEnviar'); await espera(400);
+  ok(await cli.$eval('#pago', (d) => d.open), 'con «móvil» se abre la pasarela simulada');
+  ok(/simulad/i.test(await cli.$eval('#pago', (d) => d.textContent)), 'la pasarela dice que es simulada');
+  await cli.click('#pagoConfirmar'); await espera(2600);
+  const ped2 = await panel.evaluate(() => window.__ev.filter((e) => e.t === 'pedido'));
+  ok(ped2.length === 2 && ped2[1].pago === 'movil' && ped2[1].pagoDemo === true, 'llega el segundo pedido marcado como pago simulado');
+  ok(/no se ha cobrado nada/.test(await cli.$eval('#segLista', (e) => e.textContent)), 'el cliente no lee «pagado» sin cobro real');
+  await cli.keyboard.press('Escape'); await espera(200);
+
+  // corte de desayunos
+  await cli.evaluate(() => MC.fijaReloj(Date.parse('2026-12-16T12:00:00Z'))); // 13:00
+  const antes = (await carro(cli)).length;
+  await cli.click('[data-anade="d-tostada-tomate"]'); await espera(300);
+  ok((await carro(cli)).length === antes && !(await cli.$eval('#ficha', (d) => d.open)), 'a las 13:00 ya no deja pedir desayunos');
+  await cli.evaluate(() => MC.fijaReloj(Date.parse('2026-12-16T09:00:00Z')));
+
+  // asistente
+  await cli.click('#asisBtn'); await espera(500);
+  const pregunta = async (t) => { await cli.$eval('#asisTexto', (i, v) => { i.value = v; }, t); await cli.$eval('#asisForm', (f) => f.requestSubmit()); await espera(900); return cli.$$eval('#asisCuerpo .msj.bot', (xs) => xs[xs.length - 1].textContent); };
+  const r1 = await pregunta('pon 2 cafés con leche y una red velvet');
+  const c3 = await carro(cli);
+  ok(c3.some((l) => l.id === 'cafe' && l.cant === 2) && c3.some((l) => l.id === 'red-velvet'), 'el asistente añade «2 cafés con leche y una Red Velvet»', `${r1.slice(0, 160)} ${JSON.stringify(c3)}`);
+  const r2 = await pregunta('cuánto cuesta un gin tonic de hendricks');
+  ok(/Hendrick|ginebra|8|9/.test(r2), `precio de una copa con suplemento: ${r2.replace(/\s+/g, ' ').slice(0, 120)}`);
+  const r3 = await pregunta('me he puesto malo y no puedo respirar');
+  ok(/112/.test(r3), 'ante una reacción manda al 112');
+  const r4 = await pregunta('soy celiaco, que puedo tomar');
+  ok(/alérgenos/.test(r4) && !/seguro que/.test(r4), 'con celíacos no asegura nada y remite a la carta de alérgenos');
+  const r5 = await pregunta('tenéis terraza?');
+  ok(/no lo tengo|no quiero inventármelo/.test(r5), 'no se inventa lo que no sabe (terraza)');
+  const r6 = await pregunta('<img src=x onerror="window.__xss=2">');
+  ok(true, `responde a basura sin romperse (${r6.slice(0, 50)}…)`);
+
+  ok(!(await cli.evaluate(() => window.__xss)), 'ningún HTML del visitante se ejecuta (XSS)');
+  ok(errores.length === 0, 'sin errores de JavaScript', errores.join(' | '));
+
+  if (FOTOS) {
+    fs.mkdirSync(FOTOS, { recursive: true });
+    await cli.screenshot({ path: path.join(FOTOS, 'asistente-390.png') });
+  }
+} catch (e) { mal++; console.error('FALLO:', e); }
+await nav.close();
+console.log(`\n${bien} bien, ${mal} mal`);
+process.exit(mal ? 1 : 0);
