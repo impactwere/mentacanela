@@ -176,7 +176,7 @@ void main(){
     const a = origen.getBoundingClientRect(), b = destino.getBoundingClientRect();
     if (!a.width || a.bottom < 0 || a.top > innerHeight) return;
     const el = document.createElement(foto ? 'img' : 'span'); el.className = 'vuela'; el.setAttribute('aria-hidden', 'true');
-    if (foto) { el.src = `img/fotos/${encodeURIComponent(foto)}.webp`; el.alt = ''; }
+    if (foto) { el.width = 48; el.height = 48; el.decoding = 'async'; el.src = `img/fotos/${encodeURIComponent(foto)}.webp`; el.alt = ''; }
     const tam = 46; el.style.cssText = `left:${a.left + a.width / 2 - tam / 2}px;top:${a.top + a.height / 2 - tam / 2}px;width:${tam}px;height:${tam}px`;
     document.body.append(el);
     const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);

@@ -75,7 +75,7 @@
     const enlaces = $$('#saltos a');
     ioSaltos = new IntersectionObserver((xs) => xs.forEach((x) => {
       if (!x.isIntersecting) return;
-      enlaces.forEach((a) => { const si = a.getAttribute('href') === `#${x.target.id}`; a.setAttribute('aria-current', si ? 'true' : 'false'); if (si && a.scrollIntoView && !reducido()) { const c = $('#saltos'); c.scrollTo({ left: a.offsetLeft - c.clientWidth / 2 + a.clientWidth / 2, behavior: 'smooth' }); } });
+      enlaces.forEach((a) => { const si = a.getAttribute('href') === `#${x.target.id}`; a.setAttribute('aria-current', si ? 'true' : 'false'); if (si) { const c = $('#saltos'); c.scrollTo({ left: a.offsetLeft - c.clientWidth / 2 + a.clientWidth / 2, behavior: reducido() ? 'instant' : 'smooth' }); } });
     }), { rootMargin: '-40% 0px -55% 0px' });
     $$('.bloque').forEach((b) => ioSaltos.observe(b));
   }
@@ -187,13 +187,13 @@
     const p = MC.plato(F, id); if (!p) return;
     fichaP = p; fichaCant = 1; origenFicha = origen || document.activeElement;
     const fo = $('#fichaFoto'); fo.innerHTML = ''; fo.classList.toggle('sin', !p.foto);
-    if (p.foto) { const i = document.createElement('img'); i.src = P.foto(p.foto); i.alt = p.nombre; i.width = 800; i.height = 500; fo.append(i); }
+    if (p.foto) { const i = document.createElement('img'); i.src = P.foto(p.foto); i.alt = p.nombre; i.width = 800; i.height = 500; i.decoding = 'async'; fo.append(i); }
     $('#fichaSec').textContent = p.secNombre;
     $('#fichaNombre').textContent = p.nombre;
     $('#fichaEtq').innerHTML = (p.etiquetas || []).filter((e) => F.etiquetas?.[e]).length ? `<span class="etqs">${(p.etiquetas || []).filter((e) => F.etiquetas?.[e]).map((e) => `<span class="etq etq-${P.esc(e)}">${P.esc(F.etiquetas[e].txt)}</span>`).join('')}</span>` : '';
     $('#fichaDesc').textContent = p.desc || '';
     const al = (p.alergenos || []).filter((x) => P.NOMBRE_AL[x]); const fa = $('.ficha-alerg', ficha);
-    if (al.length) fa.innerHTML = `<b>Contiene:</b> ${al.map((x) => `<span class="al-chip"><img src="${P.icoAl(x)}" alt="" width="22" height="22">${P.esc(P.NOMBRE_AL[x])}</span>`).join('')}<br><small>Lo indica el local. Si tienes una alergia, confírmalo en barra antes de pedir.</small>`;
+    if (al.length) fa.innerHTML = `<b>Contiene:</b> ${al.map((x) => `<span class="al-chip"><img src="${P.icoAl(x)}" alt="" width="22" height="22" loading="lazy" decoding="async">${P.esc(P.NOMBRE_AL[x])}</span>`).join('')}<br><small>Lo indica el local. Si tienes una alergia, confírmalo en barra antes de pedir.</small>`;
     else fa.textContent = 'Alérgenos: pide la carta de alérgenos en barra antes de pedir si tienes alguna alergia.';
     const av = $('#fichaAviso'); const fh = MC.fueraDeHora(p);
     av.hidden = !(fh || p.agotado); av.textContent = p.agotado ? 'Agotado ahora mismo.' : fh ? `${fh}.` : '';
