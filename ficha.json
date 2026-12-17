@@ -718,7 +718,7 @@
             "tostada mermelada",
             "mantequilla y mermelada"
           ],
-          "foto": "tostada-mermelada"
+          "foto": "desayuno-mermelada"
         },
         {
           "id": "d-tostada-miel",
@@ -742,7 +742,7 @@
           "nombre": "Bebida y tostada con tomate y virutas de jamón",
           "corto": "Tostada tomate y virutas de jamón",
           "precio": 3.3,
-          "foto": "tostada-jamon",
+          "foto": "desayuno-jamon",
           "grupos": [
             "bebida-desayuno",
             "pan",
@@ -775,7 +775,7 @@
           "nombre": "Bebida y croissant mixto (york y queso)",
           "corto": "Croissant mixto",
           "precio": 3.5,
-          "foto": "croissant-mixto",
+          "foto": "desayuno-croissant-mixto",
           "grupos": [
             "bebida-desayuno",
             "avena-desayuno"
@@ -800,7 +800,7 @@
             "croissant mermelada",
             "cruasan"
           ],
-          "foto": "croissant-mermelada"
+          "foto": "desayuno-croissant-mermelada"
         }
       ]
     },
@@ -814,7 +814,7 @@
           "nombre": "Café",
           "precio": 1.6,
           "desc": "Solo, cortado, con leche o americano.",
-          "foto": "capuchino",
+          "foto": "cafe",
           "grupos": [
             "tipo-cafe"
           ],
@@ -979,7 +979,7 @@
             "depurativo",
             "detox"
           ],
-          "foto": "vitamina-naranja"
+          "foto": "zumo-depurativo"
         },
         {
           "id": "refrescante",
@@ -989,7 +989,7 @@
           "claves": [
             "refrescante"
           ],
-          "foto": "vitamina-naranja"
+          "foto": "zumo-refrescante"
         },
         {
           "id": "toque-picante",
@@ -1129,7 +1129,7 @@
           "id": "tostada-tomate",
           "nombre": "Tostada de aceite de oliva y tomate",
           "precio": 3.5,
-          "foto": "tostada-tomate",
+          "foto": "tostada-aceite-tomate",
           "grupos": [
             "pan"
           ],
@@ -1673,7 +1673,7 @@
             "mahou sin",
             "mahou 0 0"
           ],
-          "foto": "cerveza-tercio"
+          "foto": "cerveza-sin"
         },
         {
           "id": "mahou-sg",
@@ -1686,7 +1686,7 @@
           "claves": [
             "cerveza sin gluten"
           ],
-          "foto": "cerveza-tercio"
+          "foto": "cerveza-sg"
         },
         {
           "id": "alhambra",
@@ -1698,7 +1698,7 @@
           "claves": [
             "alhambra"
           ],
-          "foto": "cerveza-tercio"
+          "foto": "cerveza-alhambra"
         },
         {
           "id": "arriaca-ipa",
@@ -1727,7 +1727,7 @@
             "arriaca",
             "artesana"
           ],
-          "foto": "cerveza-copa"
+          "foto": "cerveza-artesana-rubia"
         },
         {
           "id": "verdejo",

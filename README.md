@@ -38,11 +38,12 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
   se apartan, vapor WebGL sobre la tetera del té (el humo de la web de Kebab San Roque en modo «vapor»), apariciones al bajar y el
   producto que vuela al pedido (evento `mc:anadido` de `web.js`). Con «reducir movimiento» no se mueve nada; con ahorro de
   datos no baja el vídeo.
-- Fotos: generadas con GPT para la propuesta (la web lo dice). Encargos y originales en
-  `Proyectos/MentaCanela/Imágenes/gpt/`; `bash ../Imágenes/gpt/convertir.sh` las pasa a webp. **Todos los productos llevan
-  ya su `foto` en `ficha.json`**: `construir.py` quita la de los que aún no tienen archivo en `img/fotos/` (los dice al
-  construir) y aparecen solos en cuanto se convierte la imagen. Para pedir las que faltan:
-  `python ../Imágenes/gpt/crear_encargos.py 2` y `powershell -File ../Imágenes/gpt/lanzar.ps1 -Lotes f2-batidos,…`.
+- Los 84 productos de la carta inicial tienen una foto diferente y una tarjeta propia. Las fotos son orientativas,
+  generadas con GPT, salvo la vitrina de la tarta del día. Los originales están en `Proyectos/MentaCanela/Imágenes/gpt/`.
+  Cada clave `foto` de `ficha.json` apunta a un archivo `img/fotos/<foto>.webp`. Al añadir productos, exporta la foto
+  cuadrada con `bash ../Imágenes/gpt/convertir.sh` y ejecuta `python construir.py --panel`.
+  Comprueba que cada tarjeta y su foto están en la carta con `node pruebas/fotos.mjs`.
+  Si se añade desde el panel un producto sin foto, seguirá disponible como fila de texto.
 - Vídeo de la portada: `img/portada.mp4` (ordenador) e `img/portada-movil.mp4`, bucles de 4 s hechos en Dreamina (Seedance 1.0
   Fast) desde las fotos de la portada; originales en `Proyectos/MentaCanela/Vídeos/clips-ia/`. El bucle se hace con
   `python ../Vídeos/montaje/bucle.py <clip> <salida>`: funde a mano el último segundo con el principio, así que la vuelta no

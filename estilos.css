@@ -205,8 +205,29 @@ body.con-mesa .saltos { top: calc(var(--cab-h) + 56px); }
 .hoja-pie { flex-shrink: 0; padding: 12px 24px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linea); background: var(--papel); }
 .pie-fila { display: flex; gap: 12px; align-items: center; }
 .cerrar { position: absolute; top: 12px; right: 12px; z-index: 3; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .92); box-shadow: 0 2px 10px rgba(0, 0, 0, .12); display: grid; place-items: center; }
-.ficha-foto { aspect-ratio: 16 / 10; background: var(--crema2); flex-shrink: 0; overflow: hidden; }
-.ficha-foto img { width: 100%; height: 100%; object-fit: cover; }
+/* Vasos altos, botellas y copas necesitan el encuadre cuadrado completo. */
+:is(#s-batidos, #s-zumos, #s-bebidas, #s-copas) .plato-abre { aspect-ratio: 1; }
+.ficha-detalle { overflow-y: auto; overscroll-behavior: contain; }
+.ficha-foto { aspect-ratio: 1; background: var(--crema2); overflow: hidden; }
+.ficha-foto img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* La imagen y el texto se desplazan juntos en móvil, con el botón de añadir siempre a mano. */
+@media (min-width: 721px), (min-width: 560px) and (max-height: 520px) {
+  #fichaForm:has(.ficha-foto:not(.sin)) {
+    --lado-foto: min(440px, 84dvh, 48vw, 96vw - 338px);
+    display: grid;
+    grid-template-columns: var(--lado-foto) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    width: min(96vw, var(--lado-foto) + 398px);
+    height: var(--lado-foto);
+  }
+  #fichaForm .ficha-detalle:has(.ficha-foto:not(.sin)) { display: contents; }
+  .ficha-foto:not(.sin) { grid-row: 1 / -1; width: 100%; }
+  #fichaForm .hoja-cuerpo { min-width: 0; }
+}
+@media (min-width: 560px) and (max-width: 720px) and (max-height: 520px) {
+  #ficha { margin: auto; width: fit-content; }
+}
 .ficha-foto.sin { aspect-ratio: auto; height: 64px; background: linear-gradient(135deg, var(--menta-claro), var(--canela-claro)); }
 .ficha-sec { margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--canela); }
 .ficha-nombre { font-size: 1.6rem; line-height: 1.15; margin-top: 4px; padding-right: 40px; overflow-wrap: anywhere; }

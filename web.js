@@ -187,7 +187,7 @@
     const p = MC.plato(F, id); if (!p) return;
     fichaP = p; fichaCant = 1; origenFicha = origen || document.activeElement;
     const fo = $('#fichaFoto'); fo.innerHTML = ''; fo.classList.toggle('sin', !p.foto);
-    if (p.foto) { const i = document.createElement('img'); i.src = P.foto(p.foto); i.alt = p.nombre; i.width = 800; i.height = 500; i.decoding = 'async'; fo.append(i); }
+    if (p.foto) { const i = document.createElement('img'); i.src = P.foto(p.foto); i.alt = p.nombre; i.width = 640; i.height = 640; i.decoding = 'async'; fo.append(i); }
     $('#fichaSec').textContent = p.secNombre;
     $('#fichaNombre').textContent = p.nombre;
     $('#fichaEtq').innerHTML = (p.etiquetas || []).filter((e) => F.etiquetas?.[e]).length ? `<span class="etqs">${(p.etiquetas || []).filter((e) => F.etiquetas?.[e]).map((e) => `<span class="etq etq-${P.esc(e)}">${P.esc(F.etiquetas[e].txt)}</span>`).join('')}</span>` : '';
@@ -221,6 +221,7 @@
     $('#fichaAnadir').disabled = !puede; $('#fichaMenos').disabled = !puede; $('#fichaMas').disabled = !puede;
     pintaFicha();
     if (!ficha.open) ficha.showModal();
+    $('.ficha-detalle', ficha).scrollTop = 0;
     $('.hoja-cuerpo', ficha).scrollTop = 0;
     if (location.hash !== `#plato-${p.id}`) history.replaceState(null, '', `#plato-${p.id}`);
   }
