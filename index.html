@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MentaCanela · Café bar y tetería en Guadalajara</title>
-<meta name="description" content="Carta de MentaCanela en la calle San Roque de Guadalajara: tés, desayunos, tartas caseras y crepes. Pide desde tu mesa con el QR y paga en efectivo o con el móvil.">
+<meta name="description" content="Carta de MentaCanela en la calle San Roque de Guadalajara: tés, desayunos, tartas caseras y crepes. Prueba la carta por QR con pedidos y pagos simulados.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#FBF7F0">
@@ -27,8 +27,8 @@
 <a class="saltar" href="#carta">Saltar a la carta</a>
 
 <div class="demo-franja" role="note">
-  <p><b>Propuesta de ImpactWere<span class="franja-larga"> para MentaCanela</span>.</b><span class="franja-larga"> No es la web oficial del local: los pedidos y los pagos son de demostración.</span><span class="franja-corta"> Pedidos y pagos de prueba.</span>
-  <a href="https://impactwere.com/mentacanela-panel/" rel="noopener">Ver el panel del local</a></p>
+  <p><span><b>Demo no oficial de ImpactWere</b><span class="franja-larga"> para MentaCanela</span>.<br class="franja-corta"> Pedidos y pagos simulados.</span>
+  <a href="https://impactwere.com/mentacanela-panel/" rel="noopener">Ver panel<span class="franja-larga"> del local</span></a></p>
 </div>
 
 <header class="cab" id="cab">
@@ -54,10 +54,10 @@
   <div class="mesa-barra-in">
     <p><span class="mesa-num" id="mesaNum">Mesa</span> <span class="mesa-txt">Pide desde aquí y te lo llevamos a la mesa.</span></p>
     <div class="mesa-acciones">
-      <button type="button" class="chip" data-aviso="camarero">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6Zm-2 15a2 2 0 0 0 4 0"/></svg>Llamar al camarero</button>
-      <button type="button" class="chip" data-aviso="cuenta">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21V3Zm3 5h4m-4 4h4"/></svg>Pedir la cuenta</button>
+      <button type="button" class="chip" data-aviso="camarero" aria-label="Llamar al camarero">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6Zm-2 15a2 2 0 0 0 4 0"/></svg><span><span class="accion-larga">Llamar al </span>camarero</span></button>
+      <button type="button" class="chip" data-aviso="cuenta" aria-label="Pedir la cuenta">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21V3Zm3 5h4m-4 4h4"/></svg><span><span class="accion-larga">Pedir </span>la cuenta</span></button>
     </div>
   </div>
 </div>
@@ -70,11 +70,11 @@
     </picture>
     <video class="portada-video" id="portadaVideo" muted playsinline loop autoplay preload="auto" aria-hidden="true" tabindex="-1" data-ordenador="img/portada.mp4" data-movil="img/portada-movil.mp4"></video>
     <div class="portada-txt">
-      <p class="antetitulo">Café bar y tetería · Calle San Roque, Guadalajara</p>
-      <h1 id="titular"><span class="lema">Time for you.</span> Té, café y tarta casera, sin prisas.</h1>
-      <p class="entradilla">Desayunos hasta las 12:30, tés de todo tipo y tartas caseras. Pide desde tu mesa con el QR y paga como prefieras.</p>
+      <p class="antetitulo">Tetería en San Roque · Guadalajara</p>
+      <h1 id="titular"><span class="lema">Time for you.</span> ¿Un café y algo dulce?</h1>
+      <p class="entradilla">Acompáñalo con una porción de tarta casera. Servimos desayunos hasta las 12:30.</p>
       <div class="portada-botones">
-        <a class="boton boton-principal" href="#carta">Ver la carta y pedir</a>
+        <a class="boton boton-principal" href="#carta">Ver la carta<span class="solo-mesa"> y pedir</span></a>
         <a class="boton boton-sec" href="#visita">Cómo llegar</a>
       </div>
     </div>
@@ -84,14 +84,14 @@
     <div class="ancho como-rejilla">
       <div>
       <p class="antetitulo">Pedir en mesa</p>
-      <h2 id="como-t" class="titulo">Escanea, pide y paga sin esperar a la barra</h2>
+      <h2 id="como-t" class="titulo">Pide sin levantarte de la mesa</h2>
       <ol class="pasos">
         <li><span class="paso-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/></svg></span>
-          <b>Escanea el QR de tu mesa</b><span>La carta se abre en el móvil sabiendo en qué mesa estás. Sin descargar nada.</span></li>
+          <b>Escanea el QR de tu mesa</b><span>Apunta con la cámara del móvil. Al abrir la carta verás tu número de mesa.</span></li>
         <li><span class="paso-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7Zm3 0a3 3 0 0 1 6 0"/></svg></span>
-          <b>Elige con calma</b><span>Fotos, precios y opciones (pan integral, bebida de avena, con o sin nata…). Lo que pidas llega a barra al momento.</span></li>
+          <b>Elige con calma</b><span>¿Pan blanco o integral? ¿El batido con nata? Elige los detalles y revisa el total antes de enviar el pedido.</span></li>
         <li><span class="paso-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h18v10H3zM3 11h18M7 15h3"/></svg></span>
-          <b>Paga como quieras</b><span>En efectivo cuando te lo traigan o desde el móvil. Y si necesitas algo, avisa al camarero con un botón.</span></li>
+          <b>Elige cómo pagar</b><span>En efectivo en la mesa o desde el móvil. En esta demo puedes probar los dos sin que te cobren.</span></li>
       </ol>
       </div>
       <figure class="como-foto"><img src="img/mesa-qr.webp" alt="Soporte de mesa con el código QR de la mesa 4, junto a un capuchino y un móvil" width="1200" height="800" loading="lazy" decoding="async"></figure>
@@ -101,7 +101,7 @@
   <section class="destacados" id="destacados" aria-labelledby="dest-t">
     <div class="ancho">
       <p class="antetitulo">Para empezar</p>
-      <h2 id="dest-t" class="titulo">Mucho té y dos tartas caseras para acompañarlo</h2>
+      <h2 id="dest-t" class="titulo">¿Red Velvet o tarta de zanahoria?</h2>
       <div class="dest-rejilla" id="destRejilla"><!--DESTACADOS--><article class="plato plato-grande" id="d-red-velvet" data-id="red-velvet"><button class="plato-abre" type="button" data-abre="red-velvet" aria-label="Ver Tarta Red Velvet"><img src="img/fotos/red-velvet.webp" alt="" width="480" height="480" loading="lazy" decoding="async"></button><div class="plato-txt"><h4 class="plato-n">Tarta Red Velvet</h4><p class="plato-d">Bizcocho rojo y crema de queso. Casera.</p><p class="etqs"><span class="etq etq-casera">Casera</span></p></div><div class="plato-pie"><span class="pr">5,00 €</span><button class="mas" type="button" data-anade="red-velvet" aria-label="Añadir Tarta Red Velvet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></article><article class="plato plato-grande" id="d-tarta-zanahoria" data-id="tarta-zanahoria"><button class="plato-abre" type="button" data-abre="tarta-zanahoria" aria-label="Ver Tarta de zanahoria"><img src="img/fotos/tarta-zanahoria.webp" alt="" width="480" height="480" loading="lazy" decoding="async"></button><div class="plato-txt"><h4 class="plato-n">Tarta de zanahoria</h4><p class="plato-d">Bizcocho especiado de zanahoria con crema de queso. Casera.</p><p class="etqs"><span class="etq etq-casera">Casera</span></p></div><div class="plato-pie"><span class="pr">5,00 €</span><button class="mas" type="button" data-anade="tarta-zanahoria" aria-label="Añadir Tarta de zanahoria"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></article><article class="plato plato-grande" id="d-te" data-id="te"><button class="plato-abre" type="button" data-abre="te" aria-label="Ver Tés e infusiones"><img src="img/fotos/te-tetera.webp" alt="" width="480" height="480" loading="lazy" decoding="async"></button><div class="plato-txt"><h4 class="plato-n">Tés e infusiones</h4><p class="plato-d">Una buena selección de tés e infusiones: pregunta las variedades del día.</p></div><div class="plato-pie"><span class="pr">2,40 €</span><button class="mas" type="button" data-anade="te" aria-label="Añadir Tés e infusiones"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></article><!--/DESTACADOS--></div>
     </div>
   </section>
@@ -111,7 +111,7 @@
       <div class="carta-cab">
         <div>
           <p class="antetitulo">La carta</p>
-          <h2 id="carta-t" class="titulo">Todo lo que puedes pedir</h2>
+          <h2 id="carta-t" class="titulo">¿Qué te apetece?</h2>
         </div>
         <label class="buscador">
           <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
@@ -219,7 +219,7 @@
         <span>Algo que debamos saber <small>(opcional)</small></span>
         <input id="fichaNota" maxlength="140" placeholder="Ej.: leche aparte, sin azúcar, bien tostado">
       </label>
-      <p class="ficha-alerg">Alérgenos: pide la carta de alérgenos en barra antes de pedir si tienes alguna alergia.</p>
+      <p class="ficha-alerg">¿Tienes alguna alergia? Consulta la carta de alérgenos en barra antes de pedir.</p>
     </div>
     <div class="hoja-pie">
       <p class="hoja-error" id="fichaError" role="alert" hidden></p>

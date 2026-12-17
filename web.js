@@ -18,7 +18,7 @@
 
   // ---------------------------------------------------------------- avisos cortos
   let tToast = 0;
-  function aviso(txt) { const t = $('#toast'); t.textContent = txt; t.hidden = false; clearTimeout(tToast); tToast = setTimeout(() => { t.hidden = true; }, 2800); }
+  function aviso(txt) { const t = $('#toast'); t.classList.toggle('movimiento', /^(Añadido|Quitado):/.test(txt)); t.textContent = txt; t.hidden = false; clearTimeout(tToast); tToast = setTimeout(() => { t.hidden = true; }, 2800); }
 
   // ---------------------------------------------------------------- mesa (?mesa=4 desde el QR)
   function leeMesa() {
@@ -162,6 +162,12 @@
     const b = $('#btnPedido'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
     if (!callado) aviso(`Añadido: ${l.cant > 1 ? `${l.cant} × ` : ''}${r.linea.nombre}`);
     document.dispatchEvent(new CustomEvent('mc:anadido', { detail: { id: l.id, foto: (MC.plato(F, l.id) || {}).foto || '', origen: origenAnadir } }));
+    const origen = origenAnadir?.closest('[data-anade]') || (origenAnadir ? origenFicha : null);
+    if (!callado && origen && origen.isConnected) requestAnimationFrame(() => {
+      const borde = $('#barraPedido').getBoundingClientRect().top;
+      const rect = origen.getBoundingClientRect();
+      if (rect.bottom > borde && rect.top < innerHeight) window.scrollBy({top: rect.bottom - borde + 10, behavior: 'instant'});
+    });
     origenAnadir = null;
     return true;
   }
@@ -408,6 +414,16 @@
     catch (_) { aviso('No se ha podido avisar. Haz una seña al camarero, por favor.'); }
     finally { b.disabled = false; }
   }));
+
+  // En móvil el mismo botón del asistente viaja a la cabecera. El carrito queda libre.
+  const enCabecera = matchMedia('(max-width: 720px)');
+  function colocaChat() {
+    const boton = $('#asisBtn');
+    if (enCabecera.matches) $('#btnPedido').before(boton);
+    else $('#flotantes').append(boton);
+  }
+  colocaChat();
+  enCabecera.addEventListener('change', colocaChat);
 
   // ---------------------------------------------------------------- atajos flotantes: cómo llegar y Facebook
   $$('[data-atajo]').forEach((b) => b.addEventListener('click', () => {
