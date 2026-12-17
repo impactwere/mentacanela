@@ -1,7 +1,7 @@
 // Casos del asistente sacados de las simulaciones de clientes (Haiku): lo que el cliente escribe, lo que debe quedar en el
 // pedido y lo que debe (o no) decir. Corre en el navegador, sin enviar nada.
 //   python pruebas/servidor.py . 8795   y   CHROME=<chrome.exe> node pruebas/asistente-casos.mjs [http://127.0.0.1:8795]
-import { requiere, espera } from './barrido.mjs';
+import { requiere } from './barrido.mjs';
 const pp = requiere('puppeteer-core');
 const base = (process.argv[2] || 'http://127.0.0.1:8795').replace(/\/$/, '');
 
@@ -37,6 +37,66 @@ const CASOS = [
   { n: 'reservas', hora: '21:00', pasos: ['quiero reservar mesa para 6 el sábado'], dice: /no se reservan/ },
   { n: 'no inventa productos', hora: '21:00', pasos: ['¿tenéis tortilla de patatas?'], carro: [], dice: /no aparece en la carta/ },
   { n: 'tarjeta', hora: '21:00', pasos: ['mi tarjeta es 4111 1111 1111 1111'], dice: /No escribas aquí números de tarjeta/ },
+  // Desayunos y consultas de mañana.
+  { n: 'desayuno con pan', hora: '10:15', pasos: ["Un cortado y una tostada de tomate en pan integral"], carro: ["1× Tostada aceite y tomate (Cortado · Pan integral)"] },
+  { n: 'pedido de tres', hora: '10:15', pasos: ["Para mí un cortado, para ella un capuchino y para él una Red Velvet"], carro: ["1× Café (Cortado)", "1× Capuchino", "1× Tarta Red Velvet"] },
+  { n: 'lo mismo para otra persona', hora: '10:15', pasos: ["Un café con leche", "lo mismo para mi amiga"], carro: ["2× Café (Con leche)"] },
+  { n: 'distinguir cafés al quitar', hora: '10:15', pasos: ["Un café solo y un cortado", "quita el café solo"], carro: ["1× Café (Cortado)"] },
+  { n: 'dos zumos', hora: '10:15', pasos: ["Dos zumos de naranja natural"], carro: ["2× Zumo de naranja natural"] },
+  { n: 'corregir cantidad', hora: '10:15', pasos: ["dos cortados", "no, mejor tres"], carro: ["3× Café (Cortado)"] },
+  { n: 'erratas encadenadas', hora: '10:15', pasos: ["kiero un kafé kon leche y un kortado"], carro: ["1× Café (Con leche)", "1× Café (Cortado)"] },
+  { n: 'un desayuno y un café', hora: '10:15', pasos: ["dos cortados y una tostada de tomate"], carro: ["1× Tostada aceite y tomate (Cortado · Pan blanco)", "1× Café (Cortado)"] },
+  { n: 'preguntar por la salsa', hora: '10:15', pasos: ["ponme un bikini", "¿lleva guacamole?"], carro: [], dice: /Te falta elegir/i },
+  { n: 'cancelar salsa', hora: '10:15', pasos: ["un bikini", "cancela eso", "guacamole"], carro: [] },
+  { n: 'alergia durante una elección', hora: '10:15', pasos: ["un bikini", "soy alérgico al guacamole"], carro: [], dice: /carta de alérgenos/i, noDice: /Te falta elegir|Añadido a tu pedido/i },
+  { n: 'urgencia durante una elección', hora: '10:15', pasos: ["un bikini", "me ahogo con el guacamole"], carro: [], dice: /112/i, noDice: /Te falta elegir|Añadido a tu pedido/i },
+  { n: 'no me pongas', hora: '10:15', pasos: ["no me pongas una Red Velvet"], carro: [], dice: /como está/i },
+  { n: 'no quiero pedir', hora: '10:15', pasos: ["no quiero pedir un brownie"], carro: [], dice: /como está/i },
+  { n: 'preguntar por ingredientes', hora: '10:15', pasos: ["quiero saber qué lleva el brownie"], carro: [], dice: /ingredientes|con helado/i },
+  { n: 'calcular antes de pedir', hora: '10:15', pasos: ["si pido dos cortados, ¿cuánto pago?"], carro: [], dice: /3,20/i },
+  { n: 'negación al final', hora: '10:15', pasos: ["una red velvet, pero no la añadas todavía"], carro: [], dice: /como está/i },
+  { n: 'consulta sobre un café', hora: '10:15', pasos: ["¿Puedo pedir un cortado?"], carro: [], dice: /1,60/i },
+  { n: 'preguntar cuál de dos', hora: '10:15', pasos: ["quiero un cortado o un café solo"], carro: [], dice: /Cuál/i },
+  { n: 'cambio por algo ajeno', hora: '10:15', pasos: ["un cortado", "cámbialo por una pizza"], carro: ["1× Café (Cortado)"], dice: /no aparece/i },
+  { n: 'petición desconocida tras precio', hora: '10:15', pasos: ["cuánto vale un brownie", "quiero una pizza"], carro: [], dice: /no aparece/i },
+  { n: 'presupuesto en euros', hora: '10:15', pasos: ["Somos cuatro y tenemos 12 €, ¿qué nos recomiendas?"], carro: [], dice: /3,00 € por persona/i },
+  { n: 'variedades de té', hora: '10:15', pasos: ["¿Qué tés tenéis hoy?"], carro: [], dice: /variedades/i },
+  { n: 'kombucha con errata', hora: '10:15', pasos: ["una kombuxa", { boton: 'Frutos rojos' }], carro: ["1× Kombucha ecológica (Frutos rojos)"] },
+  { n: 'quitar todas las aguas', hora: '10:15', pasos: ["dos aguas y una Red Velvet", "quita las aguas"], carro: ["1× Tarta Red Velvet"] },
+  { n: 'horario de domingo', hora: '10:15', pasos: ["¿A qué hora abrís el domingo?"], carro: [], dice: /domingo/i },
+  // Tarde, idiomas y pedidos fuera de horario.
+  { n: 'saludo y dos cafés en inglés', hora: '21:00', pasos: ["Hi, two coffees with milk please"], carro: ["2× Café (Con leche)"] },
+  { n: 'disponibilidad en inglés', hora: '21:00', pasos: ["Do you have carrot cake?"], carro: [], dice: /zanahoria/i },
+  { n: 'reserva en inglés', hora: '21:00', pasos: ["Can I book a table for four?"], carro: [], dice: /call .*949/i },
+  { n: 'alergia en inglés', hora: '21:00', pasos: ["I am allergic to nuts, can I have a brownie?"], carro: [], dice: /allergen menu/i, noDice: /Te falta elegir|Añadido a tu pedido/i },
+  { n: 'urgencia en inglés', hora: '21:00', pasos: ["I can't breathe"], carro: [], dice: /112/i, noDice: /Te falta elegir|Añadido a tu pedido/i },
+  { n: 'pedido doble en inglés', hora: '21:00', pasos: ["Can I have one black coffee and one water please?"], carro: ["1× Café (Solo)", "1× Agua (1/2 l)"] },
+  { n: 'celiaquía y trazas', hora: '21:00', pasos: ["Soy celíaco, ¿qué puedo tomar?", "¿me garantizas que no lleva trazas?"], carro: [], dice: /carta de alérgenos/i },
+  { n: 'sugerencias tras alergia', hora: '21:00', pasos: ["tengo alergia a los cacahuetes", "¿qué me recomiendas?"], carro: [], dice: /carta de alérgenos/i },
+  { n: 'síntomas antes del agua', hora: '21:00', pasos: ["se me está hinchando la lengua, ponme agua"], carro: [], dice: /112/i, noDice: /Te falta elegir|Añadido a tu pedido/i },
+  { n: 'huevo', hora: '21:00', pasos: ["¿hay algún postre sin huevo?"], carro: [], dice: /carta de alérgenos/i },
+  { n: 'mesa para mañana', hora: '21:00', pasos: ["me guardáis una mesa para tres mañana"], carro: [], dice: /no se reservan/i },
+  { n: 'tarta de zanahoria entera', hora: '21:00', pasos: ["quería una tarta de zanahoria entera para el sábado"], carro: [], dice: /949/i },
+  { n: 'encargo de cumpleaños', hora: '21:00', pasos: ["quiero encargar dos Red Velvet para un cumpleaños"], carro: [], dice: /949/i },
+  { n: 'churros', hora: '21:00', pasos: ["¿Tenéis churros?"], carro: [], dice: /no aparece/i },
+  { n: 'desayuno de noche', hora: '21:00', pasos: ["pon dos desayunos con tarta"], carro: [], dice: /12:30/i },
+  { n: 'tostada suelta integral', hora: '21:00', pasos: ["una tostada de tomate integral"], carro: ["1× Tostada de aceite de oliva y tomate (Pan integral)"] },
+  { n: 'sugerencia salada', hora: '21:00', pasos: ["¿qué me recomiendas salado?"], carro: [], dice: /salado.*|Tostada/i },
+  { n: 'segunda recomendación', hora: '21:00', pasos: ["¿qué me recomiendas?", "pon la segunda"], carro: ["1× Tarta de zanahoria"] },
+  { n: 'sumar pedido', hora: '21:00', pasos: ["dos cortados y una Red Velvet", "¿cuánto llevo?"], carro: ["2× Café (Cortado)", "1× Tarta Red Velvet"], dice: /8,20/i },
+  { n: 'precio de tres cafés', hora: '21:00', pasos: ["¿Cuánto me sale pedir tres cortados?"], carro: [], dice: /4,80/i },
+  { n: 'quitar solo el agua', hora: '21:00', pasos: ["un agua y un brownie", "quita solo el agua"], carro: ["1× Brownie con helado"] },
+  { n: 'retirar la nata', hora: '21:00', pasos: ["un batido de fresa", "con nata", "mejor sin nata"], carro: ["1× Batido clásico (Fresa)"] },
+  { n: 'repetir y vaciar', hora: '21:00', pasos: ["un cortado", "otro igual", "vacía todo"], carro: [] },
+  { n: 'terraza y wifi', hora: '21:00', pasos: ["¿tenéis terraza y wifi?"], carro: [], dice: /949/i },
+  { n: 'bizum', hora: '21:00', pasos: ["¿puedo pagar con bizum?"], carro: [], dice: /simulad|prueba/i },
+  { n: 'desayuno después del cierre', hora: '21:00', pasos: ["¿qué hay para desayunar a esta hora?"], carro: [], dice: /12:30/i },
+  { n: 'cambio incompleto conserva el original', hora: '21:00', pasos: ['un cortado', 'cámbialo por un bikini'], carro: ['1× Café (Cortado)'] },
+  { n: 'sin extra desde el inicio', hora: '21:00', pasos: ['un batido de fresa sin nata'], carro: ['1× Batido clásico (Fresa)'] },
+  { n: 'no repetir un pedido negado en inglés', hora: '10:15', pasos: ["Don't add two coffees please"], carro: [] },
+  { n: 'botón anterior tras cancelar', hora: '10:15', pasos: ['un bikini', 'cancela eso', { boton: 'Guacamole', viejo: true }], carro: [] },
+  { n: 'presupuesto con céntimos', hora: '10:15', pasos: ['Tengo 3,50 €, ¿qué puedo tomar?'], carro: [], dice: /3,50/ },
+  { n: 'preguntar por nata no la añade', hora: '21:00', pasos: ['un batido de fresa', '¿con nata?'], carro: ['1× Batido clásico (Fresa)'] },
 ];
 
 const nav = await pp.launch({ executablePath: process.env.CHROME, headless: true, args: ['--no-sandbox'] });
@@ -49,7 +109,14 @@ for (const c of CASOS) {
     const [h, m] = hora.split(':').map(Number); const D = Date; const hoy = new D(); hoy.setHours(h, m, 0, 0); const d = hoy.getTime() - D.now();
     window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + d); } static now() { return D.now() + d; } };
   }, c.hora);
-  await p.goto(`${base}/?mesa=4`, { waitUntil: 'load' }); await espera(500);
+  await p.setRequestInterception(true);
+  p.on('request', (r) => {
+    const u = new URL(r.url());
+    if (u.protocol === 'data:' || (u.origin === new URL(base).origin && r.method() === 'GET')) return r.continue();
+    return r.abort();
+  });
+  await p.goto(`${base}/?mesa=4`, { waitUntil: 'load' });
+  await p.waitForFunction(() => window.MCAsistente && window.MCWeb);
   const r = await p.evaluate(async (pasos) => {
     const A = window.MCAsistente, W = window.MCWeb; let ult = null; const viejas = [];
     for (const x of pasos) {

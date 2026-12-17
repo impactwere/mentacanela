@@ -36,7 +36,7 @@
   // ---------------------------------------------------------------- faltas de ortografía e inglés básico
   const COMUNES = new Set('tarda tardan tardais tardar falta faltan queda quedan esta estas sale salen traer traigo pague pagado mismo amiga amigo novia novio madre padre hijo hija primero segundo tercero ultimo quiero queremos quisiera ponme ponla ponlo ponnos tienes teneis tienen tiene cuanto cuesta cuestan mejor gracias favor puedes podeis puede hacer haceis tambien ademas otro otra otros otras quita quitame pagar cuenta camarero camarera buenas buenos hola vale pues ahora luego entonces alguna alguno algo nada mucho mucha poco solo doble grande pequeno caliente frio fria natural sabor sabores carta pedido olvidalo vacia vaciar cambia cambialo mismo misma igual menos hasta desde donde cuando porque sobre entre tengo tenemos somos estoy estamos alergia quiere quieres prefiero traes traeme cobra cobrar horario abierto cerrado sabado domingo lunes martes miercoles jueves viernes manana tarde noche hora horas personas gente amigos total todo todos todas venga claro perfecto genial bueno buena mesa llevar lleva llevan precio precios euros recomiendas recomienda tenéis hacéis'.split(' '));
   const NO_CARTA = /^(tortilla\w*|patata\w*|churro\w*|porra\w*|pizza\w*|hamburguesa\w*|ensalada\w*|paella\w*|bocadillo\w*|pincho\w*|tapa\w*|racion\w*|caldo\w*|sopa\w*|cocido\w*|menu\w*|torrija\w*|magdalena\w*|donut\w*|napolitana\w*|palmera\w*|tortita\w*)$/;
-  const INGLES = [[/\bhow much is (it|that|everything|all|the total)\b/g, 'cuanto es todo'], [/\bcoffee with milk\b/g, 'cafe con leche'], [/\bblack coffee\b/g, 'cafe solo'], [/\borange juice\b/g, 'zumo de naranja'], [/\boat milk\b/g, 'bebida de avena'], [/\bsoy milk\b/g, 'leche de soja'], [/\b(i want|i would like|i'd like|id like|can i have|can i get|could i have|we want|we would like)\b/g, 'quiero'], [/\bhow much\b/g, 'cuanto'], [/\bdo you have\b/g, 'teneis'], [/\bcoffee\b/g, 'cafe'], [/\bteas?\b/g, 'te'], [/\bbeers?\b/g, 'cana'], [/\bwater\b/g, 'agua'], [/\bjuice\b/g, 'zumo'], [/\bcakes?\b/g, 'tarta'], [/\btoasts?\b/g, 'tostada'], [/\bmilkshakes?\b/g, 'batido'], [/\bice cream\b/g, 'helado'], [/\bplease\b/g, 'por favor'], [/\bwith\b/g, 'con'], [/\bwithout\b/g, 'sin'], [/\bmilk\b/g, 'leche'], [/\bone\b/g, 'un'], [/\btwo\b/g, 'dos'], [/\bthree\b/g, 'tres'], [/\band\b/g, 'y'], [/\bthe bill\b/g, 'la cuenta'], [/\bwaiter\b/g, 'camarero']];
+  const INGLES = [[/\bhow much is (it|that|everything|all|the total)\b/g, 'cuanto es todo'], [/\bcoffees? with milk\b/g, 'cafes con leche'], [/\bcarrot cakes?\b/g, 'tarta de zanahoria'], [/\bblack coffees?\b/g, 'cafe solo'], [/\borange juice\b/g, 'zumo de naranja'], [/\boat milk\b/g, 'bebida de avena'], [/\bsoy milk\b/g, 'leche de soja'], [/\b(i want|i would like|i d like|id like|can i have|can i get|could i have|we want|we would like)\b/g, 'quiero'], [/\bhow much\b/g, 'cuanto'], [/\bdo you have\b/g, 'teneis'], [/\bcoffees?\b/g, 'cafe'], [/\bteas?\b/g, 'te'], [/\bbeers?\b/g, 'cana'], [/\bwater\b/g, 'agua'], [/\bjuice\b/g, 'zumo'], [/\bcakes?\b/g, 'tarta'], [/\btoasts?\b/g, 'tostada'], [/\bmilkshakes?\b/g, 'batido'], [/\bice cream\b/g, 'helado'], [/\bplease\b/g, 'por favor'], [/\bwith\b/g, 'con'], [/\bwithout\b/g, 'sin'], [/\bmilk\b/g, 'leche'], [/\bone\b/g, 'un'], [/\btwo\b/g, 'dos'], [/\bthree\b/g, 'tres'], [/\band\b/g, 'y'], [/\bthe bill\b/g, 'la cuenta'], [/\bwaiter\b/g, 'camarero']];
   const esIngles = (t) => (t.match(/\b(the|please|with|coffee|tea|how|much|i want|i would|do you|can i|have|and|one|two|milk|bill|thanks|thank you|is|it|what|is it)\b/g) || []).length >= 2;
   function lev(a, b) {
     if (Math.abs(a.length - b.length) > 2) return 9;
@@ -46,7 +46,10 @@
   }
   /** «kiero 1 cafe kon leche», «2 kñas», «tostda», «kombuxa» → lo que quería decir. Solo cambia palabras que no existen y se parecen mucho a una de la carta. */
   function corrige(t) {
-    if (esIngles(t)) for (const [re, x] of INGLES) t = t.replace(re, x);
+    if (esIngles(t) || /\b(coffees?|please|can i|could i|i d like|carrot cake|do you have)\b/.test(t)) {
+      t = t.replace(/^(hi|hello|good morning|good afternoon) /, '');
+      for (const [re, x] of INGLES) t = t.replace(re, x);
+    }
     return t.split(' ').map((w) => {
       if (w.length < 3 || /\d/.test(w) || COMUNES.has(w) || VOCAB.has(sing(w))) return w;
       const k = w.replace(/^kn/, 'can').replace(/^kñ/, 'cañ').replace(/kñ/g, 'cañ').replace(/k(?=[eiy])/g, 'qu').replace(/k/g, 'c').replace(/x/g, 'ch');
@@ -152,20 +155,24 @@
     unidos.forEach((h, n) => { h.fin = n + 1 < unidos.length ? unidos[n + 1].i : t.length; });
     return unidos;
   }
+  function sinExtra(texto, item) {
+    const nombre = singK(norm(item.nombre)).replace(/^(bebida de|anadir) /, '');
+    return (' ' + texto + ' ').includes(' sin ' + nombre + ' ');
+  }
   /** Saca del texto las opciones de un producto: «café con leche» → tipo-cafe: con-leche; «integral»; «con vodka»… */
-  function deduceSel(p, t, desde, hasta, fin) {
+  function deduceSel(p, t, desde, hasta, fin, porDefecto = true) {
     const trozo = singTxt(t.slice(desde, Math.min(t.length, fin ?? hasta + 60, hasta + 60)));
     const sel = {}; const faltan = [];
     for (const gid of p.grupos || []) {
       const g = MC.grupo(F(), gid); if (!g) continue;
       const flex = (x) => x.split(' ').join(' ?'); const hit = g.items.filter((it) => { const n = singK(norm(it.nombre)); const corto = n.replace(/^(con|sin|pan|cafe|bebida de|anadir) /, ''); const clave = corto.split(' ')[0]; const unaSola = clave.length > 3 && g.items.filter((o) => singK(norm(o.nombre)).replace(/^(con|sin|pan|cafe|bebida de|anadir) /, '').split(' ')[0] === clave).length === 1; return new RegExp(`\\b(${flex(n)}|${flex(corto)}${unaSola && corto !== clave ? `|(con |de )?${clave}` : ''})\\b`).test(trozo); });
-      let elegidos = hit.map((x) => x.id);
+      let elegidos = hit.filter((it) => g.tipo === 'uno' || !sinExtra(trozo, it)).map((x) => x.id);
       if (gid === 'vodka') elegidos = /\bcon vodka\b/.test(trozo) ? ['con'] : /\bsin vodka\b/.test(trozo) ? ['sin'] : [];
       if (g.tipo === 'uno') elegidos = elegidos.slice(0, 1);
       if (g.max) elegidos = elegidos.slice(0, g.max);
-      if (!elegidos.length && g.tipo === 'uno' && g.obligatorio && g.items.some((i) => i.id === 'blanco')) elegidos = ['blanco'];
-      if (!elegidos.length && g.tipo === 'uno' && g.obligatorio && g.items.some((i) => i.id === 'normal')) elegidos = ['normal'];
-      if (!elegidos.length && gid === 'vodka') elegidos = ['sin'];
+      if (porDefecto && !elegidos.length && g.tipo === 'uno' && g.obligatorio && g.items.some((i) => i.id === 'blanco')) elegidos = ['blanco'];
+      if (porDefecto && !elegidos.length && g.tipo === 'uno' && g.obligatorio && g.items.some((i) => i.id === 'normal')) elegidos = ['normal'];
+      if (porDefecto && !elegidos.length && gid === 'vodka') elegidos = ['sin'];
       if (elegidos.length) sel[gid] = elegidos;
       const min = g.tipo === 'uno' ? (g.obligatorio ? 1 : 0) : (g.min || 0);
       if ((sel[gid] || []).length < min) faltan.push(g.nombre.toLowerCase());
@@ -174,7 +181,7 @@
   }
 
   // ---------------------------------------------------------------- respuestas
-  const R = (texto, extra = {}) => { if (extra.cards && extra.cards.length) ultimaLista = extra.cards.map((c) => c.id); return { texto, ...extra }; };
+  const R = (texto, extra = {}) => { if (extra.cards && extra.cards.length) ultimaLista = extra.cards.map((c) => c.id); return { ...extra, texto }; };
   const btn = (txt, decir) => ({ txt, decir: decir || txt });
   const lnk = (txt, href) => ({ txt, href });
   const accion = (txt, hacer, principal) => ({ txt, hacer, principal });
@@ -208,7 +215,11 @@
       const elec = MC.eleccionTxt(F(), p, sel);
       lineas.push(`${h.cant > 1 ? `${h.cant} × ` : ''}*${p.corto || p.nombre}*${elec ? ` (${elec.replace(/ \(\+[^)]*\)/g, '')})` : ''}: ${euros(u)}${h.cant > 1 ? ` → ${euros(u * h.cant)}` : ''}${p.agotado ? ' · agotado ahora' : ''}`);
       if (!cards.some((c) => c.id === p.id)) cards.push(tarjeta(p));
-      if (hits.length === 1) { ultimo = p; if (p.desc && !elec) lineas.push(p.desc); }
+      if (hits.length === 1) {
+        ultimo = p;
+        if (p.desc && !elec) lineas.push(p.desc);
+        if (!p.desc && /\b(lleva|incluye|ingredientes|contiene|trae)\b/.test(t)) lineas.push('En la carta solo figura el nombre. Pregunta en barra por los ingredientes antes de pedir.');
+      }
     }
     if (dudas) return R(`Hay ${dudas.length} cosas que encajan, ¿cuál buscas?\n${dudas.slice(0, 6).map((p) => `• *${p.corto || p.nombre}*: ${euros(MC.desde(F(), p))}`).join('\n')}`, { cards: dudas.slice(0, 3).map((p) => tarjeta(p)) });
     const varios = cards.length > 1 || hits.some((h) => h.cant > 1);
@@ -300,7 +311,12 @@
   function pide(hits, t) {
     const w = W(); if (!w) return R(`Ahora mismo no puedo tocar el pedido. Pídelo al camarero o llama al *${tel()}*.`);
     const hechos = [], pendientes = [], fallos = [], alternativas = [], varios = [];
-    const { hits: sueltos, juntos } = juntaDesayunos(hits, t);
+    const propios = hits.map((h) => ({ ...h, platos: h.platos.map((p) => {
+      // Fuera de desayuno solo vale la misma tostada suelta, nunca un sustituto.
+      if (!/\bdesayunos?\b/.test(t) && /^d-tostada-/.test(p.id) && MC.fueraDeHora(p)) return P(p.id.slice(2)) || p;
+      return p;
+    }) }));
+    const { hits: sueltos, juntos } = juntaDesayunos(propios, t);
     const avisoDes = juntos.length ? `☕ Te lo pongo como *desayuno* (bebida + ${juntos.length > 1 ? 'tostadas' : juntos[0].p.id.includes('croissant') ? 'croissant' : 'tostada'}), que hasta las ${F().desayunosHasta} sale más barato que por separado.` : '';
     const items = [...juntos.map((j) => ({ p: j.p, cant: j.cant, sel: j.sel, nota: '' })), ...sueltos.filter((h) => !h.neg).map((h) => {
       if (h.platos.length > 1) return { varios: h.platos, cant: h.cant };
@@ -312,7 +328,7 @@
       if (x.varios) { varios.push(x); continue; }
       const p = x.p;
       const fh = MC.fueraDeHora(p);
-      if (fh) { fallos.push(`${p.corto || p.nombre}: ${fh.toLowerCase()}`); (ALTERNATIVA[p.id] || []).map(P).filter((a) => a && !a.agotado).forEach((a) => { a._cant = x.cant; alternativas.push(a); }); continue; }
+      if (fh) { fallos.push(`${p.corto || p.nombre}: ${fh.toLowerCase()}`); (ALTERNATIVA[p.id] || []).map(P).filter((a) => a && !a.agotado).forEach((a) => { if (!alternativas.some((q) => q.id === a.id)) alternativas.push({ ...a, _cant: x.cant }); }); continue; }
       if (p.agotado) { fallos.push(`${p.corto || p.nombre}: agotado ahora mismo`); continue; }
       const { faltan, grupo } = faltaDe(p, x.sel);
       if (faltan.length) { pendientes.push({ p, cant: x.cant, sel: x.sel, nota: x.nota, faltan, grupo }); continue; }
@@ -341,6 +357,22 @@
     if (alergia && hechos.length) partes.push(`⚠️ Como me has dicho que tienes ${alergia === 'alergia' || alergia === 'una reacción' ? 'una alergia' : `alergia o intolerancia (${alergia})`}: *confírmalo con el camarero antes de que te lo sirvan*. Yo no puedo garantizar ingredientes ni trazas.`);
     return R(partes.join('\n\n') || 'Dime qué quieres y lo añado 🙂', { pedido: true, op, cards, unaVez: pendientes.length > 0 || varios.length > 0 });
   }
+  function buscaLinea(carro, hits, t) {
+    // Si hay dos cafés, «quita el solo» debe conservar el cortado.
+    const indices = [];
+    carro.forEach((l, i) => {
+      if (hits.some((h) => {
+        const claves = h.clave.split(' ').filter((w) => !VACIAS.has(w));
+        if (!h.platos.some((p) => p.id === l.id) && !(claves.length && claves.every((w) => TOK.get(l.id)?.has(w)))) return false;
+        const p = MC.plato(F(), l.id);
+        if (!p) return false;
+        const { sel } = deduceSel(p, t, h.i, h.j, h.fin, false);
+        return Object.keys(sel).every((g) => sel[g].every((v) => l.sel?.[g]?.includes(v)));
+      })) indices.push(i);
+    });
+    return indices.length > 1 ? -3 : indices[0] ?? -1;
+  }
+  const precisaLinea = () => R('Hay varias opciones en tu pedido. Dime cuál quieres cambiar o elígela en «Mi pedido».', { op: [verPedido()] });
   /** «otra», «lo mismo», «mejor 3», «quita la tarta», «con nata», «pan integral»: sobre el pedido y lo último añadido. */
   function cambiaPedido(t, hits) {
     const w = W(); if (!w) return null;
@@ -353,20 +385,22 @@
       if (/\b(vacia\w*|borra\w* todo|quita\w* todo|empieza\w* de nuevo|empezar de nuevo|todo el pedido|cancela\w* (el|todo el) pedido)\b/.test(t)) { for (let k = carro.length - 1; k >= 0; k--) w.fijaLinea(k, null); ultimaLinea = null; return R('Hecho: he vaciado tu pedido. ¿Empezamos de nuevo?', { pedido: true, op: [btn('¿Qué me recomiendas?')] }); }
       if (olvida && !ultimaLinea) return R('Vale, olvidado 🙂 Tu pedido sigue como estaba.', { pedido: true, op: [verPedido()] });
       let i = -1;
-      if (hits.length) { const ids = hits.flatMap((h) => h.platos.map((p) => p.id)); const es = (l) => ids.includes(l.id) || hits.some((h) => h.clave && h.clave.split(' ').filter((w) => !VACIAS.has(w)).every((w) => (TOK.get(l.id) || new Set()).has(w))); for (let k = carro.length - 1; k >= 0; k--) if (es(carro[k])) { i = k; break; } }
+      if (hits.length) i = buscaLinea(carro, hits, t);
       else if (/\b(eso|esto|lo ultimo|el ultimo|la ultima|lo de antes|todo|olvida\w*|dejalo)\b/.test(t)) i = /\btodo\b/.test(t) ? -2 : (idxUlt() >= 0 ? idxUlt() : carro.length - 1);
+      if (i === -3) return precisaLinea();
       if (i === -2) { for (let k = carro.length - 1; k >= 0; k--) w.fijaLinea(k, null); ultimaLinea = null; return R('Hecho: he vaciado tu pedido. ¿Empezamos de nuevo?', { pedido: true, op: [btn('¿Qué me recomiendas?')] }); }
       if (i < 0) return R(`${hits.length ? `*${hits[0].platos[0].corto || hits[0].platos[0].nombre}* no está` : 'Eso no lo veo'} en tu pedido. Ahora llevas:\n${carro.map((l) => `• ${l.cant} × ${nombreL(l)}`).join('\n')}`, { pedido: true, op: [verPedido()] });
       const l = carro[i]; const n = hits.find((h) => h.explicita);
       const menos = n ? Math.min(l.cant, n.cant) : /\b(las|los|todas|todos|todo)\b/.test(t) || !hits.length ? l.cant : 1;
       w.fijaLinea(i, l.cant - menos > 0 ? Object.assign({}, l, { cant: l.cant - menos }) : null);
-      if (ultimaLinea && ultimaLinea.id === l.id) ultimaLinea = null;
+      if (idxUlt() < 0) ultimaLinea = null;
       return R(`Quitado: ${menos} × *${nombreL(l)}*.\n\nTotal del pedido: *${euros(w.totalCarro())}*.`, { pedido: true, op: w.carro().length ? [verPedido()] : [] });
     }
     const mcH = hits.length === 1 && /^(mejor|que sean|pon|ponme|cambia a|solo|al final|son|seran)\s+(\d+|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/.exec(t);
     if (mcH && /^(mejor|que sean|cambia a|al final|son|seran|solo)$/.test(mcH[1])) {
-      const n = Number(mcH[2]) || NUM[mcH[2]]; const ids = hits[0].platos.map((p) => p.id);
-      let k = -1; for (let j = carro.length - 1; j >= 0; j--) if (ids.includes(carro[j].id)) { k = j; break; }
+      const n = Number(mcH[2]) || NUM[mcH[2]];
+      const k = buscaLinea(carro, hits, t);
+      if (k === -3) return precisaLinea();
       if (k >= 0 && n > 0 && n <= 20) { const l = carro[k]; w.fijaLinea(k, Object.assign({}, l, { cant: n })); ultimaLinea = { id: l.id, cant: n, sel: l.sel, nota: l.nota || '' }; return R(`Hecho: *${n} × ${nombreL(l)}*.\n\nTotal del pedido: *${euros(w.totalCarro())}*.`, { pedido: true, op: [verPedido()] }); }
     }
     if (hits.length || !ultimaLinea) return null;
@@ -378,25 +412,37 @@
       return r.linea ? R(textoAnadido([r.linea]), { pedido: true, op: [verPedido()] }) : R(`No he podido añadirlo: ${r.error}`);
     }
     // «mejor 3», «que sean 2», «pon 3», «solo uno»
-    const mc = /^(mejor|que sean|pon|ponme|cambia a|cambialo a|solo|al final|son|seran)\s+(\d+|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/.exec(t) || /^(\d+|dos|tres|cuatro|cinco|seis)\s+(mejor|entonces)$/.exec(t);
-    if (mc) {
-      const n = Number(mc[2] || mc[1]) || NUM[mc[2] || mc[1]];
+    const mc = /^(mejor|que sean|pon|ponme|cambia a|cambialo a|solo|al final|son|seran)\s+(\d+|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)(?: por favor)?$/.exec(t);
+    const despues = /^(\d+|dos|tres|cuatro|cinco|seis)\s+(mejor|entonces)$/.exec(t);
+    if (mc || despues) {
+      const valor = mc ? mc[2] : despues[1];
+      const n = Number(valor) || NUM[valor];
       if (n > 0 && n <= 20) { w.fijaLinea(i, Object.assign({}, l, { cant: n })); ultimaLinea.cant = n; return R(`Hecho: *${n} × ${nombreL(l)}*.\n\nTotal del pedido: *${euros(w.totalCarro())}*.`, { pedido: true, op: [verPedido()] }); }
     }
     // «con nata», «con avena», «integral», «mejor con leche», «de fresa», «sin vodka»: una opción de lo último
     const p = MC.plato(F(), l.id);
     const pideOpcion = /^(y )?(con|sin|de|mejor con|pero con|que sea con|que sea de)\s+\w+/.test(t) && t.split(' ').length <= 5;
     const otraVersion = () => { const pal = singK(norm(p.corto || p.nombre)).split(' ')[0]; const extra = singTxt(t).split(/ +/).filter((x) => x && !VACIAS.has(x) && x !== 'mejor' && x !== 'pero'); return extra.length ? PLATOS.find((q) => q.id !== p.id && TOK.get(q.id).has(pal) && extra.every((x) => TOK.get(q.id).has(x))) : null; };
-    const noHay = () => { const q = otraVersion(); if (q) return R(`*${p.corto || p.nombre}* no lleva esa opción, pero en la carta está *${q.corto || q.nombre}* (${euros(MC.desde(F(), q))}). ¿Te lo cambio?`, { op: [accion(`Cambiar por ${q.corto || q.nombre}`, () => { const c = W().carro(); const k = c.findIndex((y) => y.id === l.id); if (k >= 0) W().fijaLinea(k, null); return pide([{ i: 0, j: 0, fin: 0, platos: [q], cant: l.cant, clave: '' }], ''); }, true), verPedido()] }); return noHay0(); };
+    const noHay = () => {
+      const q = otraVersion();
+      if (!q) return noHay0();
+      return R(`Esa opción no está en la ficha de *${p.corto || p.nombre}*. Puedes ver *${q.corto || q.nombre}* (${euros(MC.desde(F(), q))}) y decidir si lo prefieres.`, { cards: [tarjeta(q)], op: [verPedido()] });
+    };
     const noHay0 = () => R(`*${p.corto || p.nombre}* no tiene esa opción en la carta.${/avena|soja|vegetal|lactosa/.test(t) ? ' La bebida de avena solo aparece en los desayunos y en los batidos.' : ''} Si lo quieres así, pregúntalo al camarero.`, { op: [verPedido()] });
     if (!p) return null;
     if (!(p.grupos || []).length) return pideOpcion ? noHay() : null;
     if (/\?|\b(teneis|tienes|tienen|hay|cuanto|que|cual)\b/.test(t) || t.split(' ').length > 6) return null;
-    const { sel } = deduceSel(p, ` ${t} `, 0, t.length + 2, t.length + 2);
-    const cambia = Object.keys(sel).filter((g) => JSON.stringify(sel[g]) !== JSON.stringify((l.sel || {})[g]) && !(MC.grupo(F(), g).obligatorio && !(new RegExp(`\\b(${MC.grupo(F(), g).items.map((it) => singK(norm(it.nombre)).replace(/^(con|sin|pan|cafe|bebida de|anadir) /, '').split(' ')[0]).join('|')})`).test(singTxt(t)))));
+    const { sel } = deduceSel(p, t, 0, t.length, t.length, false);
+    for (const id of p.grupos || []) {
+      const g = MC.grupo(F(), id);
+      if (g?.tipo !== 'varios') continue;
+      const anteriores = (l.sel || {})[id] || [];
+      if (sel[id] || anteriores.length) sel[id] = [...new Set([...anteriores, ...(sel[id] || [])])]
+        .filter((v) => !g.items.some((it) => it.id === v && sinExtra(singTxt(t), it)));
+    }
+    const cambia = Object.keys(sel).filter((g) => JSON.stringify(sel[g]) !== JSON.stringify(l.sel?.[g] || []));
     if (!cambia.length) return pideOpcion ? noHay() : null;
-    const nueva = Object.assign({}, l.sel);
-    for (const g of cambia) { const gr = MC.grupo(F(), g); nueva[g] = gr.tipo === 'uno' ? sel[g] : [...new Set([...(nueva[g] || []), ...sel[g]])]; }
+    const nueva = { ...l.sel, ...sel };
     if (!w.fijaLinea(i, Object.assign({}, l, { sel: nueva }))) return R('Esa opción no se puede con ese producto.');
     ultimaLinea.sel = nueva;
     const r = MC.validaLinea(F(), { id: l.id, cant: l.cant, sel: nueva });
@@ -443,9 +489,15 @@
   }
   function contestaPendiente(crudo) {
     if (!pendiente) return null;
-    const { x, cola, id } = pendiente; const g = x.grupo; const t = ` ${singTxt(norm(crudo))} `;
-    if (t.trim().split(/ +/).length > 5) return null;
-    const it = g.items.find((y) => { const n = singK(norm(y.nombre)); const c = n.replace(/^(con|sin|pan|cafe|bebida de|anadir) /, ''); return t.includes(` ${n} `) || t.includes(` ${c} `); });
+    if (/[¿?]/.test(crudo)) return null;
+    const { x, cola } = pendiente;
+    const t = singK(norm(crudo).replace(/^(?:por favor |mejor |el de |la de )/, '').replace(/ (?:por favor|porfa|gracias)$/, ''));
+    // Una opción ha de ser la respuesta completa. Su nombre también sale en preguntas y avisos.
+    const it = x.grupo.items.find((y) => {
+      const n = singK(norm(y.nombre));
+      const corto = n.replace(/^(con|pan|cafe|bebida de|anadir) /, '');
+      return t === n || t === corto || (!/^sin /.test(n) && t === 'con ' + corto);
+    });
     if (!it) return null;
     const b = preguntaOpcion(x, cola).op.find((o) => o.txt.startsWith(it.nombre)); // reconstruye la acción de ese botón
     return b ? b.hacer() : null;
@@ -454,13 +506,23 @@
     const antes = pendiente;
     const r0 = contestaPendiente(crudo);
     if (r0) return r0;
-    if (antes && pendiente === antes) pendiente = antes;
+    const pregunta = norm(crudo).replace(/^(?:lleva|incluye|trae|viene con) (?:el |la )?/, '');
+    if (antes && (['que lleva', 'que incluye'].includes(norm(crudo)) ||
+        (pregunta !== norm(crudo) && antes.x.grupo.items.some((it) => norm(it.nombre) === pregunta)))) {
+      const { p, grupo } = antes.x;
+      return R([p.desc, `Te falta elegir entre ${grupo.items.map((it) => it.nombre).join(' o ')}. Aún no lo he añadido.`].filter(Boolean).join('\n'), { op: preguntaOpcion(antes.x, antes.cola).op, unaVez: true });
+    }
+    if (antes && /^(?:no|no gracias|cancela(?: eso|lo)?|olvidalo|dejalo|nada|mejor no|quita eso|no lo quiero)$/.test(norm(crudo))) {
+      pendiente = null;
+      return R('Lo dejamos aquí. Tu pedido sigue como estaba.', { op: [verPedido()] });
+    }
+    if (antes && /^(?:vacia|borra|cancela|quita)\w* (?:todo|el pedido)/.test(norm(crudo))) pendiente = null;
     const r = responder0(crudo);
     // si queda una pregunta sin contestar y la respuesta va de otra cosa, se recuerda (no se pierde nada en silencio)
     if (r && antes && pendiente === antes && !r.unaVez) {
       const nom = antes.x.p.corto || antes.x.p.nombre;
       r.texto += `\n\n⏳ Te falta elegir para *${nom}*: ${antes.x.grupo.nombre.toLowerCase().replace(/[¿?:]/g, '')}.`;
-      r.op = [...(r.op || []).slice(0, 3), accion(`Elegir para ${nom}`, () => preguntaOpcion(antes.x, antes.cola), true)];
+      r.op = [...(r.op || []).slice(0, 3), accion(`Elegir para ${nom}`, () => pendiente === antes ? preguntaOpcion(antes.x, antes.cola) : R('Esa elección ya está cerrada.', { op: [verPedido()] }), true)];
     }
     if (r && !r.ir) { const z = deduceIr(norm(crudo), r); if (z) r.ir = z; }
     return r;
@@ -469,55 +531,80 @@
     indice();
     const f = F(); let t = norm(crudo);
     if (!t) return R('Dime qué te apetece y te ayudo 🙂', { op: INICIO() });
-    // seguridad primero
-    if (/https?:\/\/|www\.|bit\.ly/i.test(crudo)) return R('Por seguridad no abro enlaces que lleguen por el chat 🔒 ¿Te ayudo con la carta o el horario?', { op: INICIO().slice(0, 3) });
-    if (/\b(?:\d[ -]?){13,19}\b/.test(crudo) || /\bES\d{2}[ \d]{10,}/i.test(crudo)) return R('🔒 No escribas aquí números de tarjeta ni de cuenta: no hacen falta. Si pagas con el móvil, se hace en la pasarela del banco, no en este chat.');
+    // Una urgencia interrumpe también las elecciones pendientes y sus botones anteriores.
+    if (/\b(can t breathe|cannot breathe|cant breathe|trouble breathing|difficulty breathing|choking|throat closing|swollen (tongue|lips|throat)|chest pain|anaphylaxis)\b/.test(t)) {
+      pendiente = null;
+      alergia = 'una reacción';
+      return R('Call *112* now. Alert the café staff immediately.', { op: [lnk('Call 112', 'tel:112')] });
+    }
     if (/\b(no puedo respirar|no respiro|me cuesta respirar|me ahogo|ahogando|hinch\w*|inflamad\w*|reaccion\w*|me ha sentado mal|me he puesto malo|me encuentro mal|me siento mal|estoy mal|mareo|mareado|mareada|me he mareado|me mareo|desmay\w*|dolor de pecho|duele el pecho|me duele|pinchazo|vomit\w*|ronchas|urticaria|picor|me pica|labios|garganta cerrada|intoxica\w*|urgencia\w*|ambulancia|anafila\w*|epipen|adrenalina)\b/.test(t)) {
+      pendiente = null;
       alergia = alergia || 'una reacción';
-      return R(`⚠️ *Si hay dolor en el pecho, mareo fuerte, hinchazón de cara o labios o te cuesta respirar, llama ya al 112.* No esperes a ver si se pasa.
+      return R(`⚠️ *Llama ya al 112.* No esperes a ver si se pasa.
 
 Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí no puedo valorar síntomas.`, { op: [lnk('Llamar al 112', 'tel:112'), ...(W() && W().mesa() && W().mesa() !== 'barra' ? [accion('Avisar al camarero', () => avisaCamarero('camarero'))] : []), lnk('Llamar al local', telHref())] });
     }
-    if (false) {
-      return R(`\n\nDespués avisa al personal del local (o al *${tel()}*). Desde aquí no puedo valorar síntomas.`, { op: [lnk('Llamar al 112', 'tel:112'), lnk('Llamar al local', telHref())] });
+    if (/https?:\/\/|www\.|bit\.ly/i.test(crudo)) return R('Por seguridad no abro enlaces. ¿Te ayudo con la carta o el horario?', { op: INICIO().slice(0, 3) });
+    if (/\b(?:\d[ -]?){13,19}\b/.test(crudo) || /\bES\d{2}[ \d]{10,}/i.test(crudo)) return R('No escribas aquí números de tarjeta ni de cuenta. El pago con el móvil en esta demostración es simulado.');
+    if (/\b(allergic|allergies|allergy|nuts?|peanuts?|coeliac|celiac disease|gluten free|lactose intolerant)\b/.test(t)) {
+      pendiente = null;
+      alergia = 'alergia';
+      return R('Please ask the staff for the *allergen menu* before ordering. I can’t confirm ingredients or rule out traces.', { op: [lnk('Call the café', telHref())] });
     }
+    if (/\b(book|reserve|reservation|whole cake|birthday cake)\b/.test(t)) {
+      return R('I can’t book tables or take special orders here. Please call *'+tel()+'* to ask the café.', { op: [lnk('Call the café', telHref())] });
+    }
+    if (/\b(?:don t|dont|do not|not yet|just looking)\b/.test(t)) return R('I’ll leave your order as it is.');
     // inglés: lo básico en inglés (P32)
-    if (/^(hi|hello|hey there|good morning|good afternoon)\b|\b(english|do you speak|opening hours|menu please|where are you)\b/.test(t)) {
-      const e = MC.estado(f);
-      return R(`Hi! 👋 This is MentaCanela, a café and tea house at Calle San Roque 8, Guadalajara. ${e.abierto ? `We're open now until ${e.hasta}.` : `We're closed right now${e.abre ? ` (we open ${e.abre.replace('hoy a las', 'today at').replace('mañana a las', 'tomorrow at')})` : ''}.`} You can browse the menu on this page and order from your table with the QR code. Breakfast prices until 12:30.`, { op: [lnk('Google Maps', f.mapa), btn('Carta', 'que hay en la carta')] });
+    if (/^(hi|hello|hey there|good morning|good afternoon)( please)?$|\b(english|do you speak|opening hours|menu please|where are you)\b/.test(t)) {
+      return R(`Hi! We’re at ${f.direccion}, ${f.ciudad}. Scan the QR code at your table to order. Breakfast is available until ${f.desayunosHasta}. Please call *${tel()}* to check opening hours.`, { op: [lnk('Google Maps', f.mapa), btn('Menu', 'que hay en la carta')] });
     }
+    const mesaReservada = /\b(guard\w*|apart\w*|cog\w*|prepar\w*) (una |la |mi )?mesa\b/.test(t);
+    if (mesaReservada || /\breserv\w*\b/.test(t)) return R(`Por el chat no se reservan mesas. Llama al *${tel()}* para consultar si hay sitio.`, { op: [lnk('Llamar al local', telHref())] });
+    if (/\b(no (me |nos |lo |la |los |las )*(pongas|anadas|apuntes|traigas|pidas|quiero pedir|voy a pedir|quiero un|quiero una|quiero otro)|todavia no|aun no|solo (estoy )?mirando|de momento no|no hagas el pedido|no (me |lo |la )?quites)\b/.test(t)) {
+      return R('De acuerdo, dejo tu pedido como está.');
+    }
+    if (alergia && /\b(recomiend\w*|sugier\w*|aconsej\w*|que (me )?(pido|puedo)|merendar|presupuesto|que (puedo )?tomar|mejor opcion|recommend\w*)\b/.test(t)) {
+      return R('Antes de elegir, pide la *carta de alérgenos* y consúltalo con el camarero. No puedo garantizar ingredientes ni descartar trazas.', { op: [lnk('Llamar al local', telHref())] });
+    }
+    const cantidadNueva = /^(?:no mejor|perdon|perdona|mejor dicho) (\d+|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)$/.exec(t);
+    if (cantidadNueva && ultimaLinea) return cambiaPedido('mejor ' + cantidadNueva[1], []) || R('¿De qué producto quieres cambiar la cantidad?');
     let t2 = corrige(t); const cor = trasCorreccion(t2); t2 = cor.t;
-    if (cor.sobreUltima && ultimaLinea && buscaPlatos(t2).length === 0) { const w = W(); const c = w ? w.carro() : []; const i = c.findIndex((l) => l.id === ultimaLinea.id && JSON.stringify(l.sel || {}) === JSON.stringify(ultimaLinea.sel || {})); if (i >= 0) { const p = MC.plato(f, ultimaLinea.id); w.fijaLinea(i, null); const pal = singK(norm(p.corto || p.nombre)).split(' ')[0]; t2 = `pon ${t2.split(/ y |, ?/).map((x) => { const r = /^(\d+|un|una|uno|dos|tres|cuatro|cinco|seis)\b ?(.*)$/.exec(x.trim()); return r ? `${r[1]} ${pal} ${r[2]}` : `${pal} ${x}`; }).join(' y ')}`; } }
+    // No borres la línea anterior al interpretar «perdón» o un cambio sin identificar.
+    if (cor.sobreUltima && ultimaLinea && !buscaPlatos(t2).length) {
+      return cambiaPedido(t2, []) || R('¿Qué quieres cambiar de tu pedido?', { op: [verPedido()] });
+    }
     t = t2;
     const hits = buscaPlatos(t);
     const unicos = [...new Set(hits.filter((h) => h.platos.length === 1).map((h) => h.platos[0]))];
     let nombrados = [...new Set(hits.flatMap((h) => h.platos))];
     const anafora = !nombrados.length && ultimo && /^(y |e )?(que|cuanto|cuales|tiene|lleva|alergenos|ingredientes|y eso|de que)\b/.test(t) && t.split(' ').length <= 6 && !/\b(todo|total|llevo|suma|son|tarda\w*|pedido|cuenta|falta)\b/.test(t) && !/^(y )?(cuanto|cuanto es|cuanto sale|cuanto seria|cuanto va)$/.test(t);
-    if (anafora) {
+    if (anafora && !/alerg|trazas|intoleran|gluten|lactosa|celiac/.test(t)) {
       nombrados = [ultimo];
       if (/\b(cuanto|precio|vale|cuesta)\b/.test(t)) return precios([{ i: 0, j: 0, platos: [ultimo], cant: 1 }], t);
     }
     // alergias, intolerancias, veganos: nunca se asegura nada; siempre a la carta de alérgenos y al personal (P02)
     const tipoAl = /\b(gluten|celiac\w*)\b/.test(t) ? 'gluten' : /\b(lactosa|leche de vaca|lacteo\w*|proteina de la leche)\b/.test(t) ? 'lactosa' : /\b(frutos secos|fruto seco|nuez|nueces|almendra\w*|avellana\w*|cacahuete\w*|pistacho\w*)\b/.test(t) ? 'frutos secos' : /\b(huevo\w*)\b/.test(t) ? 'huevo' : /\b(soja)\b/.test(t) ? 'soja' : /\b(sesamo)\b/.test(t) ? 'sésamo' : '';
     const bebidaVegetal = /\b(leche|bebida) (de |sin )?(soja|avena|almendra\w*|vegetal|sin lactosa|desnatada|semi\w*)\b/.test(t) || /\b(leche vegetal|bebida vegetal)\b/.test(t);
-    if (bebidaVegetal) {
+    if (bebidaVegetal && !/\b(alerg\w*|intoleran\w*|trazas|celiac\w*)\b/.test(t)) {
       const avena = PLATOS.filter((p) => (p.grupos || []).some((g) => /avena/.test(g) || ((MC.grupo(f, g) || {}).items || []).some((it) => /avena/i.test(it.nombre))));
       return R(`En la carta solo aparece *bebida de avena*, y solo en ${avena.length ? avena.slice(0, 4).map((p) => `*${p.corto || p.nombre}*`).join(', ') : 'algunos productos'}. Si quieres el café con otra bebida (soja, sin lactosa…), pregúntalo en barra o al *${tel()}*: no quiero prometerte algo que no sé si tienen.${alergia ? '\n\nY recuerda avisar de tu alergia al camarero.' : ''}`, { op: [lnk(`Llamar al ${tel()}`, telHref())] });
     }
     if (tipoAl || /\b(alerg\w*|intoleran\w*|trazas|contaminacion cruzada|vegan\w*|vegetarian\w*)\b/.test(t) || (alergia && /\b(garantiz\w*|apt[oa]s?|puedo (tomar\w*|comer\w*|pedir\w*)|contiene\w*|es seguro|seguro que)\b/.test(t))) {
       const vegano = /\b(vegan\w*|vegetarian\w*)\b/.test(t);
-      if (!vegano) alergia = tipoAl || alergia || 'alergia';
+      pendiente = null;
+      if (vegano && !tipoAl && !/alerg|intoleran|trazas/.test(t)) return R('La carta no identifica las opciones veganas o vegetarianas. Pregunta en barra qué pueden prepararte.', { op: [lnk('Llamar al local', telHref())] });
+      alergia = tipoAl || alergia || 'alergia';
       const sg = PLATOS.filter((p) => (p.etiquetas || []).includes('singluten'));
       let base;
-      if (vegano) base = 'En la carta no está marcado qué es vegano o vegetariano: pregúntalo al pedir y te lo dicen.';
-      else if (tipoAl === 'gluten') base = `${sg.length ? `En la carta vienen marcados *sin gluten*: ${sg.map((p) => `*${p.corto || p.nombre}*`).join(' y ')}.` : 'En la carta no hay productos marcados sin gluten.'} Lo que no te puedo asegurar es que algo esté libre de trazas.`;
+      if (tipoAl === 'gluten') base = `${sg.length ? `En la carta vienen marcados *sin gluten*: ${sg.map((p) => `*${p.corto || p.nombre}*`).join(' y ')}.` : 'En la carta no hay productos marcados sin gluten.'} Lo que no te puedo asegurar es que algo esté libre de trazas.`;
       else base = `En la carta no viene qué productos llevan ${tipoAl || 'cada alérgeno'}, así que *no te puedo decir qué es apto* ni recomendarte nada como seguro.`;
       return R(`${base}\n\n⚠️ Tienen *carta de alérgenos* en el local: pídela y *avisa al camarero de tu ${tipoAl ? `alergia o intolerancia (${tipoAl})` : 'alergia'}* antes de pedir. Con una alergia grave, confírmalo siempre con el personal.`, { cards: tipoAl === 'gluten' ? sg.slice(0, 2).map((p) => tarjeta(p)) : [], op: [accion('Ver los alérgenos', () => { irA('alergenos', esMovil()); return null; }), ...(W() && W().mesa() && W().mesa() !== 'barra' ? [accion('Avisar al camarero', () => avisaCamarero('camarero'))] : []), lnk(`Llamar al ${tel()}`, telHref())] });
     }
     // reservas, encargos, tartas enteras, wifi…: no está en la información; nunca se añade al pedido
     if (/\b(reserv\w*|encarg\w*|tarta entera|tartas enteras|tarta grande|tarta de cumpleanos|cumpleanos|cumple|por encargo|para llevar entera|catering|terraza|wifi|internet|domicilio|glovo|just eat)\b/.test(t) || (/\btarta\b/.test(t) && /\b(para \d+|para (seis|siete|ocho|nueve|diez|doce|quince|veinte) personas|entera)\b/.test(t))) {
       const que = /\breserv/.test(t) ? 'Por el chat no se reservan mesas' : /\b(encarg\w*|entera|enteras|grande|cumple\w*|catering|para \d+)\b/.test(t) ? 'En la carta solo vienen tartas por porciones; si hacen tartas enteras o de encargo no lo sé' : 'Eso no lo tengo en la información del local';
-      return R(`${que}, y no quiero inventármelo. Te lo resuelven en el *${tel()}* o en barra.`, { op: [lnk(`Llamar al ${tel()}`, telHref()), btn('¿Qué tartas tenéis?')] });
+      return R(`${que}. Puedes consultarlo en barra o llamar al *${tel()}*.`, { op: [lnk(`Llamar al ${tel()}`, telHref()), btn('¿Qué tartas tenéis?')] });
     }
     // quejas y personas (P22, P23)
     if (/\b(queja\w*|reclama\w*|fatal|tardan|tarda mucho|no me han traido|frio|mal servido|cobrado (dos|2) veces|cobrado de mas|vergonzoso|hoja de reclamaciones)\b/.test(t)) {
@@ -538,6 +625,17 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
       if (!l.length) return R('Aún no has enviado ningún pedido desde este móvil. Añade lo que quieras y envíalo desde «Mi pedido».', { op: [accion('Ver mi pedido', () => { W() && W().abrePedido(); return null; }, true)] });
       return R(l.slice(0, 3).map((p) => `• Pedido *${p.codigo}* (${p.mesa === 'barra' ? 'barra' : `mesa ${p.mesa}`}): *${MC.ESTADOS[p.estado] || 'Recibido'}*`).join('\n'), { op: [accion('Ver el detalle', () => { W() && W().abreSeguimiento(); return null; }, true)] });
     }
+    // Informarse no debe cambiar la comanda, aunque el texto incluya «quiero» o «pedir».
+    if (/\b(quiero saber|quisiera saber|estoy pensando|estamos pensando|me pregunto|antes de pedir|si (pido|pedimos|quisiera)|puedo pedir|se puede pedir|podria pedir|teneis|hay|que (lleva|incluye|trae)|cuanto (pago|pagaria|seria|vale|sale|son|cuesta)|precio de)\b/.test(t) && hits.length) {
+      return precios(hits, t);
+    }
+    if (/\b(quiero|ponme|pon|pido|cambia\w*|traeme|anade)\b/.test(t) && t.split(' ').some((w) => NO_CARTA.test(w) && !VOCAB.has(sing(w))) && !hits.length) {
+      return R('Eso no aparece en la carta. Tu pedido sigue igual. ¿Quieres ver lo que hay?', { op: [btn('Ver la carta', 'carta')] });
+    }
+    if (hits.length > 1 && hits.some((h, i) => i > 0 && /\bo\b/.test(t.slice(hits[i - 1].j, h.i)))) {
+      return R('¿Cuál de las opciones prefieres? Dime solo la que quieres y la cantidad. Aún no he añadido nada.');
+    }
+    if (/^(?:un|una|dos|tres|\d+) .* (?:pero |mejor )?no$/.test(t)) return R('De acuerdo, no lo añado.');
     // cambios sobre el pedido: «quita la tarta», «otra», «mejor 3», «con nata»
     const pregunta = /\?/.test(crudo) || /\b(cuanto|cuesta|cuestan|vale|valen|precio|teneis|tienes|tienen|hay|lleva|llevan|que|cual|cuales|como)\b/.test(t.replace(/^((vale|ok|venga|pues|bueno|si|y) )+/, ''));
     // «no quiero el café, pon una infusión», «quita la tarta y pon un brownie»: primero se quita, luego se añade
@@ -548,7 +646,7 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
       const r2 = pide(hits.filter((h) => h.i >= corte && !h.neg), t);
       return R([r1 && r1.texto, r2.texto].filter(Boolean).join('\n\n'), { pedido: true, op: r2.op, cards: r2.cards });
     }
-    const cambio = cambiaPedido(t, hits.filter((h) => !h.neg || QUITA.test(t)));
+    const cambio = pregunta && !QUITA.test(t) ? null : cambiaPedido(t, hits.filter((h) => !h.neg || QUITA.test(t)));
     if (cambio) return cambio;
     // pedir: «pon 2 cafés con leche», «quiero una red velvet», «añade…» (con negaciones: «no quiero café»);
     // en la mesa también vale sin verbo: «una kombucha y un agua», «2 cortados por favor»
@@ -577,20 +675,27 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
     }
     // «cámbialo por un batido de fresa», «en vez del cola cao, un batido»
     const mcam = /\b(cambia\w*|en vez de|en lugar de)\b(.*?)\bpor\b(.*)$/.exec(t) || /\b(en vez de|en lugar de)\b(.*?)(?:,| pon| ponme| quiero)(.*)$/.exec(t);
-    if (mcam && buscaPlatos(mcam[3]).length) {
+    if (mcam) {
       const corte = t.length - mcam[3].length;
       const fuera = hits.filter((h) => h.i < corte);
       const w = W(); const c = w ? w.carro() : [];
       let k = -1;
-      if (fuera.length) { const ids = fuera.flatMap((h) => h.platos.map((q) => q.id)); for (let j = c.length - 1; j >= 0; j--) if (ids.includes(c[j].id)) { k = j; break; } }
-      else if (ultimaLinea) k = c.findIndex((l) => l.id === ultimaLinea.id && JSON.stringify(l.sel || {}) === JSON.stringify(ultimaLinea.sel || {}));
-      let txt0 = '';
-      if (k >= 0) { const l = c[k]; txt0 = `Quitado: ${l.cant} × *${nombreL(l)}*.`; w.fijaLinea(k, null); }
-      const r2 = pide(hits.filter((h) => h.i >= corte && !h.neg), t);
-      return R([txt0, r2.texto].filter(Boolean).join('\n\n'), { pedido: true, op: r2.op, cards: r2.cards, unaVez: r2.unaVez });
+      if (fuera.length) k = buscaLinea(c, fuera, t);
+      else if (ultimaLinea && !mcam[2].trim()) k = c.findIndex((l) => l.id === ultimaLinea.id && JSON.stringify(l.sel || {}) === JSON.stringify(ultimaLinea.sel || {}) && (l.nota || '') === ultimaLinea.nota);
+      if (k < 0) return precisaLinea();
+      const nuevos = hits.filter((h) => h.i >= corte && !h.neg);
+      const h = nuevos[0];
+      if (nuevos.length !== 1 || h.platos.length !== 1) return R('No tengo claro el cambio. Tu pedido sigue igual.', { op: [verPedido()] });
+      const p = h.platos[0];
+      const linea = { id: p.id, cant: h.explicita ? h.cant : c[k].cant, sel: deduceSel(p, t, h.i, h.j, h.fin).sel, nota: '' };
+      if (p.agotado || MC.fueraDeHora(p) || !MC.validaLinea(F(), linea).ok || !w.fijaLinea(k, linea)) {
+        return R('No he podido hacer ese cambio. Revisa las opciones en la carta. Tu pedido sigue igual.', { op: [verPedido()] });
+      }
+      ultimaLinea = linea; ultimo = p;
+      return R(`Cambio hecho. Ahora tienes *${linea.cant} × ${nombreL(linea)}*. El total es *${euros(w.totalCarro())}*.`, { pedido: true, op: [verPedido()] });
     }
     // «vale, ponla», «añádelo», «me la pones»: lo último de lo que se ha hablado
-    if (!hits.length && ultimo && (quierePedir || /^(vale |pues |si |venga |ok )*(esa|ese|eso|esa misma|ese mismo|la primera|el primero|me lo quedo|me la quedo)( por favor)?$/.test(t))) {
+    if (!hits.length && ultimo && (/^(?:vale |pues |si |venga |ok |y )*(?:ponla|ponlo|anadelo|anadela|me lo pones|me la pones|ponme (?:esa|ese|eso)|quiero (?:esa|ese|eso))(?: por favor)?$/.test(t) || /^(vale |pues |si |venga |ok )*(esa|ese|eso|esa misma|ese mismo|la primera|el primero|me lo quedo|me la quedo)( por favor)?$/.test(t))) {
       return pide([{ i: 0, j: 0, fin: 0, platos: [ultimo], cant: /\b(dos|2)\b/.test(t) ? 2 : 1, clave: '' }], '');
     }
     // comparar dos
@@ -606,19 +711,19 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
       return R(`*${p.nombre}* · ${MC.tieneSuplementos(f, p) ? 'desde ' : ''}${euros(MC.desde(f, p))}\n${p.desc || 'En la carta no viene el detalle de ingredientes: pregúntalo al personal.'}${alergia ? '\n\n⚠️ Con tu alergia, *no te fíes de esta descripción*: pide la carta de alérgenos y confírmalo con el camarero.' : ''}${grupos.length ? `\n\nPuedes elegir: ${grupos.map((g) => `${g.nombre.toLowerCase()} (${g.items.map((i) => i.nombre.toLowerCase()).join(', ')})`).join('; ')}.` : ''}\n\nAlérgenos: pide la carta de alérgenos en el local.`, { cards: [tarjeta(p)] });
     }
     // presupuesto
-    const dinero = /(\d+(?:[.,]\d{1,2})?)\s*(?:€|euros?|eur|pavos)\b/.exec(t);
+    const dinero = /(\d+(?:[.,]\d{1,2})?)\s*(?:€|euros?\b|eur\b|pavos\b)/i.exec(crudo);
     const gente = (() => { const m = /\b(?:para|somos|seremos)\s+(\d+|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/.exec(t); return m ? Number(m[1]) || NUM[m[1]] || 0 : 0; })();
-    if (dinero && /\b(tengo|tenemos|con|presupuesto|hasta|gastar|llevo|llevamos|me llega|da para|que pido|que puedo|entre todos)\b/.test(t)) {
+    if (dinero && /\b(somos|para|tengo|tenemos|con|presupuesto|hasta|gastar|llevo|llevamos|me llega|da para|que pido|que puedo|entre todos)\b/.test(t)) {
       const euro = Number(dinero[1].replace(',', '.')); const n = Math.max(1, gente); const porCab = euro / n;
       const ahora = MC.ahora();
       const opciones = PLATOS.filter((p) => !p.agotado && !MC.fueraDeHora(p, ahora) && !(p.etiquetas || []).includes('alcohol') && MC.desde(f, p) <= porCab + 1e-6 && p.sec !== 'copas').sort((a, b) => MC.desde(f, b) - MC.desde(f, a));
       const des = opciones.filter((p) => p.sec === 'desayunos').slice(0, 2), dul = opciones.filter((p) => p.sec === 'dulces').slice(0, 2), res = opciones.filter((p) => !['desayunos', 'dulces'].includes(p.sec)).slice(0, 2);
       const top = [...des, ...dul, ...res].slice(0, 5);
-      if (!top.length) return R(`Con ${euros(euro)}${n > 1 ? ` para ${n}` : ''} da para poco: lo más económico es el *café* (${euros(MC.desde(f, P('cafe') || PLATOS[0]))}).`);
+      if (!top.length) return R(`Con ${euros(euro)}${n > 1 ? ` para ${n}` : ''} no encuentro una opción para cada persona dentro del presupuesto.`);
       const cafe = P('cafe'), tarta = ['red-velvet', 'tarta-zanahoria'].map(P).find((p) => p && !p.agotado);
       // una propuesta que suma de verdad: un café por persona y las tartas que quepan con lo que sobra
       let plan = '';
-      if (cafe && tarta) {
+      if (cafe && !cafe.agotado && tarta) {
         const pc = MC.desde(f, cafe); const k = Math.min(n, Math.floor((euro - n * pc + 1e-6) / tarta.precio));
         if (n * pc <= euro + 1e-6) { const tot = n * pc + Math.max(0, k) * tarta.precio; plan = `Una idea que cuadra: *${n} × café*${k > 0 ? ` + *${k} × ${tarta.nombre}*${k < n ? ' para compartir' : ''}` : ''} = *${euros(tot)}*${euro - tot > 0.009 ? ` (te sobran ${euros(euro - tot)})` : ''}.\n\n`; }
       }
@@ -647,15 +752,20 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
     if (/\b(tarta|tartas|pastel\w*|dulce|dulces|postre\w*|merienda)\b/.test(t) && !unicos.some((p) => p.id !== 'tarta-dia')) {
       const tartas = sec('dulces').filter((p) => /tarta|red-velvet/.test(p.id));
       if (!tartas.length) return R('Ahora mismo no hay tartas en la carta. Pregunta en barra.');
-      return lista('🍰 *Tartas caseras* (todas a 5,00 €):', tartas, 'Qué otras hay hoy en la vitrina te lo dicen en barra.');
+      return lista('🍰 *Tartas caseras*', tartas, 'Qué otras hay hoy en la vitrina te lo dicen en barra.');
     }
     if (/\b(desayun\w*|tostada\w*|almorzar)\b/.test(t) && !unicos.length) {
       const fh = MC.fueraDeHora({ soloHasta: f.desayunosHasta });
+      if (fh) return lista(`El desayuno termina a las ${f.desayunosHasta}. Si te apetece una tostada, ahora puedes pedirla por separado.`, sec('salados').filter((p) => p.id.startsWith('tostada') && !p.agotado && !MC.fueraDeHora(p)), '');
       return lista(`☕ *Desayunos* (precio de desayuno hasta las ${f.desayunosHasta}):`, sec('desayunos'), fh ? `Ahora ya han pasado las ${f.desayunosHasta}: las tostadas siguen en *Salados* con su precio normal.` : 'Elige café solo o con leche, Cola Cao o infusión, y pan blanco o integral.');
     }
     if (/\b(recomiend\w*|aconsej\w*|sugier\w*|que pido|que me pido|lo mejor|especialidad|famoso|tipico|primera vez|no se que)\b/.test(t)) {
+      if (/\b(salado\w*|salada\w*|sin dulce\w*)\b/.test(t)) {
+        const opciones = sec('salados').filter((p) => !p.agotado && !MC.fueraDeHora(p));
+        return opciones.length ? lista('¿Algo salado? Puedes elegir entre estas opciones.', opciones.slice(0, 4), '') : R('Pregunta en barra qué opciones saladas quedan hoy.');
+      }
       const l = ['red-velvet', 'tarta-zanahoria', 'te', 'batido-galleta', 'gofre'].map(P).filter((p) => p && !p.agotado);
-      return lista('Lo más de la casa:', l.slice(0, 4), 'Si es por la mañana, los *desayunos* hasta las 12:30 son la opción más económica.', [accion('Añadir una Red Velvet', () => { W() && W().anadir('red-velvet'); return null; }, true)]);
+      return l.length ? lista('Para merendar, ¿te apetece una porción de tarta o algo de beber?', l.slice(0, 4), 'Dime cuál te apetece o toca el plato para verlo.') : R('Pregunta en barra qué queda hoy.');
     }
     if (/\b(barat\w*|economic\w*)\b/.test(t)) { const l = PLATOS.filter((p) => !p.agotado && !MC.fueraDeHora(p)).sort((a, b) => MC.desde(f, a) - MC.desde(f, b)).slice(0, 5); return lista('Lo más económico ahora:', l); }
     if (/\b(oferta\w*|promo\w*|descuento\w*)\b/.test(t)) return R(`En la carta no hay ofertas aparte. Lo que sí tiene precio especial son los *desayunos* hasta las ${f.desayunosHasta} (por ejemplo, café con tostada de tomate a ${euros((P('d-tostada-tomate') || { precio: 2.7 }).precio)}).`);
@@ -757,15 +867,15 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
     if (m.ir) irA(m.ir, false);
   }
   function guardaHist() { try { sessionStorage.setItem(GUARDA, JSON.stringify(historial.slice(-30))); } catch (_) { /* nada */ } }
-  let ocupado = false;
+  let ocupado = false, esperaRespuesta;
   function enviar(texto) {
     texto = String(texto || '').trim().slice(0, 300);
     if (!texto || ocupado) return;
-    const visible = texto.replace(/\b(?:\d[ -]?){13,19}\b/g, '•••• (tapado)');
+    const visible = texto.replace(/\bES\d{2}[ \d]{10,}|\b(?:\d[ -]?){13,19}\b/gi, '•••• (tapado)');
     const yo = { quien: 'yo', texto: visible }; historial.push(yo); pinta(yo);
     ocupado = true;
     const esc = document.createElement('div'); esc.className = 'escribiendo'; esc.setAttribute('aria-label', 'Escribiendo'); esc.innerHTML = '<i></i><i></i><i></i>'; cuerpo.append(esc); cuerpo.scrollTop = cuerpo.scrollHeight;
-    setTimeout(() => {
+    esperaRespuesta = setTimeout(() => {
       esc.remove(); let r;
       try { r = responder(texto); } catch (e) { console.error(e); r = R(`Se me ha liado algo 😅 Pregúntalo en barra o al *${tel()}*.`); }
       responde(r); ocupado = false;
@@ -788,7 +898,11 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
   }
   boton.addEventListener('click', () => abrir());
   $('#asisCierra').addEventListener('click', () => cerrar());
-  $('#asisNuevo').addEventListener('click', () => { historial = []; cuerpo.innerHTML = ''; guardaHist(); bienvenida(); entrada.focus(); });
+  $('#asisNuevo').addEventListener('click', () => {
+    clearTimeout(esperaRespuesta); ocupado = false;
+    pendiente = null; ultimo = null; ultimaLinea = null; ultimaLista = []; alergia = '';
+    historial = []; cuerpo.innerHTML = ''; guardaHist(); bienvenida(); entrada.focus();
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('abierto') && !document.querySelector('dialog[open]')) cerrar(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); const v = entrada.value; entrada.value = ''; enviar(v); });
   document.querySelectorAll('[data-asis]').forEach((b) => b.addEventListener('click', () => abrir(b.dataset.asis)));
