@@ -82,9 +82,10 @@
     <div class="ancho como-rejilla">
       <div>
       <h2 id="como-t" class="titulo">Pide sin levantarte de la mesa</h2>
+      <p class="como-mesa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 4.5 6 11 6 11s6-6.5 6-11a6 6 0 0 0-6-6Zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg><span><b>Para pedir necesitamos saber tu mesa.</b> Escanea su QR o dinos en qué mesa estás: así te lo llevamos sin preguntar.</span></p>
       <ol class="pasos">
         <li><span class="paso-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/></svg></span>
-          <b>Escanea el QR de tu mesa</b><span>Apunta con la cámara del móvil. Al abrir la carta verás tu número de mesa.</span></li>
+          <b>Escanea el QR de tu mesa</b><span>Apunta con la cámara del móvil y la carta se abre sabiendo tu mesa. Sin QR, elige tu mesa al enviar el pedido.</span></li>
         <li><span class="paso-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7Zm3 0a3 3 0 0 1 6 0"/></svg></span>
           <b>Elige con calma</b><span>¿Pan blanco o integral? ¿El batido con nata? Elige los detalles y revisa el total antes de enviar el pedido.</span></li>
         <li><span class="paso-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h18v10H3zM3 11h18M7 15h3"/></svg></span>
@@ -95,12 +96,6 @@
     </div>
   </section>
 
-  <section class="destacados" id="destacados" aria-labelledby="dest-t">
-    <div class="ancho">
-      <h2 id="dest-t" class="titulo">¿Red Velvet o tarta de zanahoria?</h2>
-      <div class="dest-rejilla" id="destRejilla"><!--DESTACADOS--><article class="plato plato-grande" id="d-red-velvet" data-id="red-velvet"><button class="plato-abre" type="button" data-abre="red-velvet" aria-label="Ver Tarta Red Velvet"><img src="img/fotos/red-velvet.webp" alt="" width="480" height="480" loading="lazy" decoding="async"></button><div class="plato-txt"><h3 class="plato-n">Tarta Red Velvet</h3><p class="plato-d">Bizcocho rojo y crema de queso. Casera.</p><p class="etqs"><span class="etq etq-casera">Casera</span></p></div><div class="plato-pie"><span class="pr">5,00 €</span><button class="mas" type="button" data-anade="red-velvet" aria-label="Añadir Tarta Red Velvet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></article><article class="plato plato-grande" id="d-tarta-zanahoria" data-id="tarta-zanahoria"><button class="plato-abre" type="button" data-abre="tarta-zanahoria" aria-label="Ver Tarta de zanahoria"><img src="img/fotos/tarta-zanahoria.webp" alt="" width="480" height="480" loading="lazy" decoding="async"></button><div class="plato-txt"><h3 class="plato-n">Tarta de zanahoria</h3><p class="plato-d">Bizcocho especiado de zanahoria con crema de queso. Casera.</p><p class="etqs"><span class="etq etq-casera">Casera</span></p></div><div class="plato-pie"><span class="pr">5,00 €</span><button class="mas" type="button" data-anade="tarta-zanahoria" aria-label="Añadir Tarta de zanahoria"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></article><article class="plato plato-grande" id="d-te" data-id="te"><button class="plato-abre" type="button" data-abre="te" aria-label="Ver Tés e infusiones"><img src="img/fotos/te-tetera.webp" alt="" width="480" height="480" loading="lazy" decoding="async"></button><div class="plato-txt"><h3 class="plato-n">Tés e infusiones</h3><p class="plato-d">Una buena selección de tés e infusiones: pregunta las variedades del día.</p></div><div class="plato-pie"><span class="pr">2,40 €</span><button class="mas" type="button" data-anade="te" aria-label="Añadir Tés e infusiones"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></article><!--/DESTACADOS--></div>
-    </div>
-  </section>
 
   <section class="carta" id="carta" aria-labelledby="carta-t">
     <div class="ancho">
@@ -245,10 +240,10 @@
       <ul class="lineas" id="pedidoLineas"></ul>
       <div id="pedidoDatos">
         <fieldset class="campo-grupo" id="campoMesa">
-          <legend>¿Dónde estás?</legend>
+          <legend>¿En qué mesa estás?</legend>
           <p class="mesa-fija" id="mesaFija" hidden></p>
           <label class="campo campo-mesa" id="mesaElegir">
-            <span>Tu mesa</span>
+            <span>Tu mesa <small>(el número está en el QR de la mesa)</small></span>
             <select id="mesaSelect"><option value="">Elige tu mesa</option></select>
           </label>
         </fieldset>

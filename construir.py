@@ -71,7 +71,7 @@ def main():
     R = render(F)
     logo = (AQUI / 'img' / 'logo.svg').read_text(encoding='utf-8').replace('<svg ', '<svg class="logo" ', 1)
     html = (AQUI / 'index.html').read_text(encoding='utf-8')
-    for marca, cont in [('LOGO', logo), ('JSONLD', ''), ('SALTOS', R['saltos']), ('CARTA', R['carta']), ('DESTACADOS', R['destacados']),
+    for marca, cont in [('LOGO', logo), ('JSONLD', ''), ('SALTOS', R['saltos']), ('CARTA', R['carta']), 
                         ('HORARIO', R['horario']), ('LEYENDA', R['leyenda']), ('RESENAS', R['resenas']), ('ALERGENOS', esc(F['alergenosTexto'])), ('DIRECCION', esc(f"{F['direccion']} · {F['ciudad']}")), ('TELEFONO', esc(F['telefono']))]:
         html = estampa(html, marca, cont)
     # enlaces con su destino ya en el HTML (funcionan sin JavaScript)
@@ -79,7 +79,7 @@ def main():
     F['ruta'] = 'https://www.google.com/maps/dir/?api=1&destination=' + f"{F['coords'][0]},{F['coords'][1]}"
     for i, k in [('dMapa', 'mapa'), ('dFace', 'facebook'), ('dOpi', 'opiniones'), ('dOpi2', 'opiniones'), ('dOpi3', 'opiniones'), ('dFace2', 'facebook'), ('mapaVer', 'mapa'), ('mapaIr', 'ruta'), ('faceIr', 'facebook')]:
         html = re.sub(rf'id="{i}" href="[^"]*"', f'id="{i}" href="{H.escape(F[k])}"', html)
-    (AQUI / 'index.html').write_text(html, encoding='utf-8')
+    (AQUI / 'index.html').write_text(html, encoding='utf-8', newline='\n')  # LF: si no, en Windows git ve todo el archivo cambiado
     n = sum(len(s['platos']) for s in F['secciones'])
     print(f'ok: {n} productos, {len(F["secciones"])} partes, {sum(1 for s in F["secciones"] for p in s["platos"] if p.get("foto"))} con foto')
     if '--panel' in sys.argv and PANEL.exists():

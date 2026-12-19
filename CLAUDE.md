@@ -53,3 +53,6 @@ Si este repositorio está clonado suelto (sin la carpeta de trabajo): `gh repo c
 ## Notas propias
 
 (Apunta aquí lo que aprendas de este repositorio que no esté en el código: decisiones, cuentas, trampas.)
+
+- Demo con el móvil: `DEMO-CON-EL-MOVIL.cmd` (modo `red`, `pruebas/demo-movil.py`). El servidor quita `upgrade-insecure-requests` de la CSP al servir por `http://192.168…`; si no, el móvil lo pide todo por https y no carga nada.
+- `construir.py` escribe `index.html` con saltos LF: con `core.autocrlf=true` un CRLF hacía que git viera el archivo entero cambiado.

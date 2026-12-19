@@ -21,6 +21,7 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
 | modo | para qué | cómo |
 |---|---|---|
 | `local` (predeterminado) | demostración | Carta y panel en dos pestañas del mismo origen y perfil. Las pestañas comparten eventos por BroadcastChannel y almacenamiento local. Al leer el historial se descartan eventos de más de 12 horas. **Solo datos ficticios.** |
+| `red` | demo con el móvil | `DEMO-CON-EL-MOVIL.cmd` (o `python pruebas/demo-movil.py`): el PC sirve la carta y el panel en la wifi de casa y les da su propio `/api/eventos`, en memoria. El panel tiene la pestaña «Probar con el móvil»: eliges la mesa, escaneas su QR, pides y pagas (simulado) y el pedido sale en «Comandas». No sale nada a internet; al cerrar se borra. **Solo datos ficticios.** |
 | `supabase` | producción | la web crea pedidos con `crear_pedido` (el servidor recalcula precios), el panel entra con contraseña + código de 6 cifras. Ver `PANEL.md` del panel. |
 
 ## Archivos

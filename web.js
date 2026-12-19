@@ -64,7 +64,7 @@
   function pintaCarta() {
     $('#cartaBloques').innerHTML = P.cartaHTML(F);
     $('#saltos').innerHTML = P.saltosHTML(F);
-    $('#destRejilla').innerHTML = P.destacadosHTML(F);
+    if ($('#destRejilla')) $('#destRejilla').innerHTML = P.destacadosHTML(F);
     $('.horario').innerHTML = P.horarioHTML(F);
     observaSaltos(); filtra(); pintaHorario(); pintaMas();
   }
@@ -109,7 +109,7 @@
     $('#btnPedido').setAttribute('aria-label', n ? `Ver mi pedido: ${n} ${n === 1 ? 'cosa' : 'cosas'}` : 'Ver mi pedido');
     const barra = $('#barraPedido'); barra.hidden = !n;
     document.body.classList.toggle('con-barra', !!n);
-    if (n) { $('#barraTxt').textContent = `Ver mi pedido · ${n}`; $('#barraTotal').textContent = MC.euros(totalCarro()); }
+    if (n) { $('#barraTxt').textContent = mesa ? `Ver mi pedido · ${n}` : `Ver mi pedido · ${n} · falta tu mesa`; $('#barraTotal').textContent = MC.euros(totalCarro()); }
   }
   // el «+» de cada producto enseña cuántos llevas y aparece un «−» para quitar uno
   const ICO_MAS = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
@@ -350,13 +350,19 @@
   }
 
   let enviando = false;
+  $('#mesaSelect').addEventListener('change', () => { $('#mesaSelect').removeAttribute('aria-invalid'); const e = $('#pedidoError'); if (e.textContent === 'Elige tu mesa') e.hidden = true; });
   async function enviar(pagoDemo) {
     if (enviando) return;
     const err = $('#pedidoError'); err.hidden = true;
     const mesaElegida = mesa || ($('#mesaSelect').value === 'barra' ? 'barra' : Number($('#mesaSelect').value) || null);
     const pago = ($('#pagos input:checked') || {}).value || null;
     const r = MC.validaPedido(F, { mesa: mesaElegida, pago, nota: $('#pedidoNota').value, lineas: carro });
-    if (!r.ok) { err.textContent = r.errores[0]; err.hidden = false; return; }
+    if (!r.ok) {
+      err.textContent = r.errores[0]; err.hidden = false;
+      // sin mesa no se puede llevar el pedido: se señala el desplegable y se lleva el foco allí
+      if (!mesaElegida && !$('#mesaElegir').hidden) { const s = $('#mesaSelect'); s.setAttribute('aria-invalid', 'true'); s.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); s.focus({ preventScroll: true }); }
+      return;
+    }
     if (pago === 'movil' && !pagoDemo) {
       // el cobro real (Redsys) va en un servidor; sin él, en producción no se simula nada (P19)
       if (enlace.modo === 'supabase') { err.textContent = 'El pago con el móvil aún no está activo. Elige «En efectivo» y paga al camarero.'; err.hidden = false; return; }
@@ -365,12 +371,13 @@
     enviando = true;
     const btn = $('#pedidoEnviar'); const txt = btn.textContent; btn.disabled = true; btn.textContent = 'Enviando…';
     try {
-      const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo }));
+      const metodo = pagoDemo ? (($('input[name="metodo"]:checked') || {}).value || 'tarjeta') : '';
+      const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo }));
       const mio = { id: res.id, codigo: res.codigo, token: res.token, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, ts: Date.now(), estado: 'nuevo', pagado: false,
         resumen: r.pedido.lineas.map((l) => `${l.cant} × ${l.nombre}`).join(', ') };
       const l = misPedidos(); l.unshift(mio); guarda('mc-mis-pedidos', l.slice(0, 12));
       carro = []; guardaCarro(); $('#pedidoNota').value = '';
-      if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, sessionStorage); pintaMesa(); }
+      if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, sessionStorage); pintaMesa(); pintaContador(); }
       dlgPedido.close('ok');
       sigue(mio); abreSeguimiento();
     } catch (e) {
