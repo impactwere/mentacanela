@@ -138,7 +138,7 @@ body.con-mesa .saltos { top: calc(var(--cab-h) + 56px); }
 .mas svg { width: 20px; height: 20px; stroke-width: 2.4; }
 .plato-grande .plato-n { font-size: 1.3rem; }
 .etqs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
-.etq { font-size: .74rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--menta-claro); color: var(--menta-osc); }
+.etq { font-size: .8rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--menta-claro); color: var(--menta-osc); }
 .etq-casera { background: var(--canela-claro); color: #6E3A11; }
 .agotado { font-size: .78rem; font-weight: 700; color: var(--rojo); }
 .es-agotado .plato-abre img, .es-agotado .fila-n { opacity: .55; }
@@ -715,3 +715,17 @@ body.con-mesa .menu a[href="#como"] { display: none; }
 .no-hay-pie { margin-top: 28px !important; font-size: .85rem; }
 /* el botón del asistente no se pierde sobre el pie oscuro */
 .asis-btn { box-shadow: 0 0 0 2px rgb(255 255 255 / .9), var(--sombra-alta); }
+
+/* ---- La bandeja de «Mi pedido»: lo pedido, en sus platos, sobre madera ---- */
+.bandeja { position: relative; aspect-ratio: 2 / 1; margin: 14px 0 6px; border-radius: 22px; overflow: hidden;
+  background:
+    repeating-linear-gradient(92deg, rgb(255 255 255 / .05) 0 2px, transparent 2px 9px, rgb(80 40 10 / .06) 9px 10px, transparent 10px 23px),
+    linear-gradient(160deg, #D9A86F, #B9804C 55%, #A86F3F);
+  box-shadow: inset 0 0 0 7px #9B6436, inset 0 0 0 9px rgb(255 255 255 / .18), inset 0 10px 22px rgb(60 30 10 / .35), 0 12px 26px -16px rgb(43 31 23 / .6); }
+.bocado { position: absolute; left: var(--x); top: var(--y); width: var(--s); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+  transform: translate(-50%, -50%) rotate(var(--r)); box-shadow: 0 6px 10px -4px rgb(40 20 5 / .55), 0 0 0 3px #FBF7F0; background: #FBF7F0; }
+.bocado img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.3); }
+.bocado.cae { animation: cae .62s cubic-bezier(.34, 1.4, .64, 1) var(--d, 0ms) both; }
+@keyframes cae { from { opacity: 0; transform: translate(-50%, -110%) rotate(calc(var(--r) - 20deg)) scale(1.25); } to { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r)); } }
+.bandeja-mas { position: absolute; right: 14px; bottom: 12px; padding: 4px 10px; border-radius: 999px; background: var(--cacao); color: #fff; font-weight: 700; font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { .bocado.cae { animation: none; } }

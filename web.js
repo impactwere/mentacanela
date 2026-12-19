@@ -269,7 +269,36 @@
     const o = document.createElement('option'); o.value = 'barra'; o.textContent = 'Estoy en la barra'; s.append(o);
     s.value = val;
   }
+  // La bandeja: cada cosa pedida aparece en su plato sobre una bandeja de madera; lo recién añadido cae encima.
+  let enBandeja = new Set();
+  const salto = (t) => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) | 0; return ((h >>> 0) % 1000) / 1000; };
+  function pintaBandeja() {
+    const b = $('#bandeja'); if (!b) return;
+    const piezas = [];
+    carro.forEach((l) => { const p = MC.plato(F, l.id); if (!p || !p.foto) return; for (let k = 0; k < l.cant; k++) piezas.push({ clave: `${claveLinea(l)}#${k}`, foto: p.foto }); });
+    b.hidden = !piezas.length; b.textContent = '';
+    if (!piezas.length) { enBandeja = new Set(); return; }
+    const MAX = 10, ver = piezas.slice(0, MAX), resto = piezas.length - ver.length, n = ver.length;
+    const cols = n <= 4 ? n : n <= 6 ? 3 : n <= 8 ? 4 : 5, filas = Math.ceil(n / cols);
+    const tam = Math.min(0.84 / cols, 0.84 / (2 * filas));
+    const nuevos = new Set();
+    ver.forEach((x, i) => {
+      const fila = Math.floor(i / cols), enFila = fila === filas - 1 ? n - fila * cols : cols, col = i - fila * cols;
+      const j = salto(x.clave);
+      const el = document.createElement('span'); el.className = 'bocado';
+      el.style.setProperty('--x', `${50 + (col - (enFila - 1) / 2) * tam * 105 + (j - 0.5) * 3}%`);
+      el.style.setProperty('--y', `${50 + (fila - (filas - 1) / 2) * tam * 210 + (salto(x.clave + 'y') - 0.5) * 5}%`);
+      el.style.setProperty('--s', `${tam * 100}%`);
+      el.style.setProperty('--r', `${(j - 0.5) * 16}deg`);
+      if (!enBandeja.has(x.clave)) { el.classList.add('cae'); el.style.setProperty('--d', `${nuevos.size * 70}ms`); nuevos.add(x.clave); }
+      const im = document.createElement('img'); im.src = P.foto(x.foto); im.alt = ''; im.width = 96; im.height = 96; im.decoding = 'async';
+      el.append(im); b.append(el);
+    });
+    if (resto > 0) { const m = document.createElement('span'); m.className = 'bandeja-mas'; m.textContent = `+${resto}`; b.append(m); }
+    enBandeja = new Set(piezas.map((x) => x.clave));
+  }
   function pintaPedido() {
+    pintaBandeja();
     const ul = $('#pedidoLineas'); ul.innerHTML = '';
     const vacio = !carro.length;
     $('#pedidoVacio').hidden = !vacio; $('#pedidoDatos').hidden = vacio; $('#pedidoPie').hidden = vacio;
