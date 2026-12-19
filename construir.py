@@ -71,7 +71,7 @@ def main():
     R = render(F)
     logo = (AQUI / 'img' / 'logo.svg').read_text(encoding='utf-8').replace('<svg ', '<svg class="logo" ', 1)
     html = (AQUI / 'index.html').read_text(encoding='utf-8')
-    for marca, cont in [('LOGO', logo), ('JSONLD', jsonld(F)), ('SALTOS', R['saltos']), ('CARTA', R['carta']), ('DESTACADOS', R['destacados']),
+    for marca, cont in [('LOGO', logo), ('JSONLD', ''), ('SALTOS', R['saltos']), ('CARTA', R['carta']), ('DESTACADOS', R['destacados']),
                         ('HORARIO', R['horario']), ('LEYENDA', R['leyenda']), ('RESENAS', R['resenas']), ('ALERGENOS', esc(F['alergenosTexto'])), ('DIRECCION', esc(f"{F['direccion']} · {F['ciudad']}")), ('TELEFONO', esc(F['telefono']))]:
         html = estampa(html, marca, cont)
     # enlaces con su destino ya en el HTML (funcionan sin JavaScript)

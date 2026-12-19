@@ -1,11 +1,7 @@
-// Conexión de la carta con el panel del local. Modos (ver enlace.js):
-//   'demo'     → pedidos en tiempo real por un canal público de demostración (ntfy.sh), sin cuentas. Para enseñarlo.
-//   'local'    → todo en este navegador (pruebas).
-//   'supabase' → producción: rellenar url y clave «anon/publishable» (nunca la service_role) y crear las tablas con
-//                supabase/instalar.sql del repositorio del panel.
-// El canal debe ser el mismo en la web y en el panel.
+// Solo pestañas del mismo navegador. Para producción, validar contrato, permisos, RLS y copias antes de configurar Supabase.
+// No incluir claves de servicio en el navegador.
 window.MC_CONEXION = {
-  modo: 'demo',
+  modo: 'local',
   canal: 'mentacanela-impactwere-demo-7q4x',
   supabase: { url: '', clave: '' },
   panel: 'https://impactwere.com/mentacanela-panel/',

@@ -787,7 +787,7 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
     }
     if (hits.length) return precios(hits, t);
     if (/\b(carta|menu|precio|precios|cuanto|que teneis|que hay)\b/.test(t)) return R(`La carta tiene *desayunos* (hasta las ${f.desayunosHasta}), *cafés y tés*, *zumos naturales*, *batidos*, *salados y crepes*, cosas *para picar*, *tartas caseras y dulces* y bebidas. ¿Qué te enseño?`, { op: [btn('Desayunos'), btn('Tartas', 'que tartas teneis'), btn('Batidos', 'batidos'), btn('Salados', 'crepes salados')], ir: 'carta' });
-    if (/^(hola|buenas|hey|buenos dias|buenas tardes|buenas noches|que tal)\b/.test(t)) return R(`¡Hola! 👋 Soy el asistente de *MentaCanela*. Te digo qué hay y cuánto cuesta, y si quieres te lo añado al pedido: prueba con «pon 2 cafés con leche y una Red Velvet».`, { op: INICIO() });
+    if (/^(hola|buenas|hey|buenos dias|buenas tardes|buenas noches|que tal)\b/.test(t)) return R(`¡Hola! 👋 Soy el asistente automático de *MentaCanela*. Te digo qué hay y cuánto cuesta, y si quieres te lo añado al pedido: prueba con «pon 2 cafés con leche y una Red Velvet».`, { op: INICIO() });
     if (/\b(gracias|genial|perfecto|vale|ok|guay|adios|hasta luego)\b/.test(t)) return R('¡A ti! Que disfrutes tu rato 🍃');
     return R(`Eso no lo sé responder con la información de la carta 🙏 Puedo ayudarte con lo que hay, los precios, el horario o tu pedido. Si es otra cosa, pregúntalo en barra o al *${tel()}*.`, { op: [...INICIO().slice(0, 3), lnk(`Llamar al ${tel()}`, telHref())], nota: true });
   }
@@ -881,7 +881,7 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
       responde(r); ocupado = false;
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380);
   }
-  function bienvenida() { responde(R(`¡Hola! 👋 Soy el asistente de *MentaCanela*. Te digo qué hay, qué lleva y cuánto cuesta, y te lo añado al pedido.\n\nPrueba con «pon 2 cafés con leche y una Red Velvet».`, { op: INICIO() })); }
+  function bienvenida() { responde(R(`¡Hola! 👋 Soy el asistente automático de *MentaCanela*. Te digo qué hay, qué lleva y cuánto cuesta, y te lo añado al pedido.\n\nPrueba con «pon 2 cafés con leche y una Red Velvet».`, { op: INICIO() })); }
   let antes = null;
   function abrir(pregunta) {
     antes = document.activeElement; panel.classList.add('abierto'); boton.setAttribute('aria-expanded', 'true'); boton.hidden = true;

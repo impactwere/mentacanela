@@ -58,7 +58,7 @@
     }, { passive: true });
   }
 
-  /* ------------------------------------------------------------------ carrusel de reseñas */
+  /* ------------------------------------------------------------------ carrusel de consejos */
   // La lista ya se desliza sola con el dedo (scroll-snap). Aquí se añaden puntos, flechas y el paso automático cada 6 s,
   // que se para al tocar, pasar el ratón o enfocar, fuera de pantalla, con la pestaña oculta y con «reducir movimiento».
   const lista = $('#resenasLista');
@@ -71,7 +71,7 @@
     puntos.innerHTML = items.map(() => '<span class="resenas-punto"></span>').join('');
     const botones = $$('.resenas-punto', puntos);
     puntos.hidden = false; flechas.hidden = false;
-    items.forEach((li, i) => { li.setAttribute('aria-roledescription', 'reseña'); li.setAttribute('aria-label', `${i + 1} de ${items.length}`); });
+    items.forEach((li, i) => { li.setAttribute('aria-roledescription', 'consejo'); li.setAttribute('aria-label', `${i + 1} de ${items.length}`); });
     const marca = (i) => { actual = i; botones.forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false')); };
     const ve = (i, suave = true) => {
       const n = (i + items.length) % items.length;

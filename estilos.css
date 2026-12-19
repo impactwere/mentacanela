@@ -524,9 +524,8 @@ canvas.vapor.listo { opacity: .95; }
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .resenas-lista::-webkit-scrollbar { display: none; }
 .resena { scroll-snap-align: start; scroll-snap-stop: always; background: var(--papel); border-radius: var(--radio); box-shadow: var(--sombra); padding: 22px 22px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: 196px; position: relative; }
-.resena::before { content: '“'; position: absolute; top: 4px; right: 16px; font: 700 4.2rem/1 var(--f-tit); color: var(--menta-claro); pointer-events: none; }
-.resena blockquote { margin: 0; position: relative; }
-.resena blockquote p { margin: 0; font: 400 1.04rem/1.55 var(--f-tit); color: var(--cacao); }
+.resena > div { margin: 0; position: relative; }
+.resena > div p { margin: 0; font: 400 1.04rem/1.55 var(--f-tit); color: var(--cacao); }
 .resena-autor { margin: 0; display: flex; align-items: center; gap: 10px; }
 .resena-autor b { display: block; color: var(--cacao); font-size: .95rem; }
 .resena-autor small { display: block; color: var(--suave); font-size: .8rem; }
@@ -551,7 +550,7 @@ canvas.vapor.listo { opacity: .95; }
 
 @media (max-width: 720px) {
   .resena { min-height: 0; padding: 20px 18px 16px; }
-  .resena blockquote p { font-size: 1rem; }
+  .resena > div p { font-size: 1rem; }
   .galeria-lista { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 72%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
     margin: 0 calc(-1 * clamp(18px, 4vw, 40px)); padding: 4px clamp(18px, 4vw, 40px) 10px; scroll-padding: 0 clamp(18px, 4vw, 40px); }
   .galeria-lista::-webkit-scrollbar { display: none; }
@@ -560,7 +559,7 @@ canvas.vapor.listo { opacity: .95; }
 
 /* fotos: la altura sale del aspecto, no del atributo height */
 .visita-foto { height: auto; }
-.resena blockquote { padding-right: 26px; }
+
 
 /* atajos de Maps y Facebook: se apartan donde estorban (portada en el móvil, «Visítanos», que ya tiene esos botones, y el pie) */
 @keyframes atajo-sale { to { opacity: 0; transform: translateY(10px) scale(.6); visibility: hidden; } }

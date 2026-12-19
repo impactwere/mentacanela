@@ -1853,39 +1853,22 @@
       ]
     }
   ],
-  "resenas": [
+  "consejos": [
     {
-      "nombre": "Celia G.",
-      "texto": "Sitio bonito, personal amable y desayuno muy bueno y variado. La tarta de zanahoria es la mejor que hemos probado."
+      "nombre": "Para desayunar",
+      "texto": "Abre Desayunos y mira qué incluye cada opción. Si te apetece cambiar algo, revisa las alternativas antes de añadirlo."
     },
     {
-      "nombre": "Raquel",
-      "texto": "Un rinconcito en el que se está de lujo, muy acogedor. Me encanta ir sobre todo en invierno, a tomar tés y cafés; la decoración me recuerda a un salón grande de una casa."
+      "nombre": "Para dos",
+      "texto": "Si cada uno toma el café de una manera, añade las bebidas de una en una. Así podrás elegir las opciones de cada taza."
     },
     {
-      "nombre": "Laura J.",
-      "texto": "Somos asiduos desde hace medio año y seguiremos siéndolo: desayunos muy completos, riquísimos y variados, mucha variedad de tés e infusiones y bebidas vegetales."
+      "nombre": "Algo dulce",
+      "texto": "La tarta del día puede cambiar. Pregunta en barra qué hay hoy antes de elegir tu porción."
     },
     {
-      "nombre": "Alejandro",
-      "texto": "Una de las mejores cafeterías de Guadalajara para estar calentito mientras te tomas una deliciosa tarta y un maravilloso café con leche."
-    },
-    {
-      "nombre": "Marco Antonio M.",
-      "texto": "Muy buen lugar para merendar y degustar sus tartas. Recomiendo preguntar por la tarta de zanahoria."
-    },
-    {
-      "nombre": "Alfredo A.",
-      "texto": "Local muy limpio y de toque vintage. Desayunos, meriendas… Tostas de gran tamaño, tartas y tortitas muy pero que muy buenas. El trato del personal, más que bueno."
-    },
-    {
-      "nombre": "Marta G.",
-      "texto": "Nos ha gustado mucho desayunar en MentaCanela: un lugar muy bien ubicado, acogedor y muy limpio. El servicio, muy atento y rápido."
-    },
-    {
-      "nombre": "Juliana M.",
-      "texto": "Las tartas están espectaculares y atienden súper rápido."
+      "nombre": "Alergias",
+      "texto": "Antes de pedir, consulta la carta de alérgenos con el equipo del local. En esta demo utiliza solo datos de prueba."
     }
-  ],
-  "resenasNota": "Reseñas públicas de Google, resumidas sin cambiar lo que dicen. Pendiente de confirmar con el local."
+  ]
 }

@@ -366,7 +366,13 @@
 
   // ---------------------------------------------------------------- seguimiento de mis pedidos
   const dlgSeg = $('#seguimiento');
-  function misPedidos() { return lee('mc-mis-pedidos', []).filter((p) => p && p.id && Date.now() - p.ts < 12 * 3600e3); }
+  function misPedidos() {
+    const lista = lee('mc-mis-pedidos', []);
+    if (!Array.isArray(lista)) return [];
+    const vivos = lista.filter((p) => p && p.id && Date.now() - p.ts < 12 * 3600e3);
+    if (vivos.length !== lista.length) guarda('mc-mis-pedidos', vivos);
+    return vivos;
+  }
   const seguidos = new Map();
   function sigue(p) {
     if (seguidos.has(p.id)) return;
