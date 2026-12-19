@@ -38,7 +38,7 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
   producto que vuela al pedido (evento `mc:anadido` de `web.js`). Con «reducir movimiento» no se mueve nada; con ahorro de
   datos no baja el vídeo.
 - Los 84 productos de la carta inicial tienen una foto diferente y una tarjeta propia. Las fotos son orientativas,
-  generadas con GPT, salvo la vitrina de la tarta del día. Los originales están en `Proyectos/MentaCanela/Imágenes/gpt/`.
+  generadas con GPT; la de la vitrina de tartas, con Dreamina (Seedream 5.0 Flash). Los originales están en `Proyectos/MentaCanela/Imágenes/`.
   Cada clave `foto` de `ficha.json` apunta a un archivo `img/fotos/<foto>.webp`. Al añadir productos, exporta la foto
   cuadrada con `bash ../Imágenes/gpt/convertir.sh` y ejecuta `python construir.py --panel`.
   Comprueba que cada tarjeta y su foto están en la carta con `node pruebas/fotos.mjs`.
