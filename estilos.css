@@ -122,10 +122,10 @@ body.con-mesa .saltos { top: calc(var(--cab-h) + 56px); }
 .bloque-intro { flex-basis: 100%; margin: 0; color: var(--suave); max-width: 60ch; }
 .tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; margin-bottom: 16px; }
 .plato { background: var(--papel); border-radius: var(--radio); overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--sombra); transition: transform .35s var(--curva), box-shadow .35s; min-width: 0; }
-.plato:hover { transform: translateY(-3px); box-shadow: var(--sombra-alta); }
+.plato:hover { box-shadow: var(--sombra-alta); }
 .plato-abre { border: 0; padding: 0; background: var(--crema2); aspect-ratio: 1 / 1; overflow: hidden; display: block; width: 100%; }
-.plato-abre img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--curva); }
-.plato:hover .plato-abre img { transform: scale(1.04); }
+.plato-abre img { width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--curva), filter .6s var(--curva), opacity .6s var(--curva); }
+.plato:hover .plato-abre img, .plato-abre:focus-visible img { transform: scale(1.07); filter: saturate(1.12) brightness(1.03); }
 .plato-txt { padding: 14px 16px 4px; flex: 1; min-width: 0; }
 .plato-n { font-size: 1.12rem; line-height: 1.25; overflow-wrap: anywhere; }
 .plato-d { margin: 4px 0 0; color: var(--suave); font-size: .9rem; }
@@ -466,8 +466,8 @@ body.con-barra:has(.aviso-flotante.movimiento:not([hidden])) #barraBtn { padding
 @keyframes face-entra { from { opacity: 0; transform: scale(.4) rotate(-20deg); } }
 .atajo-txt { margin: .6rem 0 0; color: var(--texto); }
 .hoja-atajo .estado { margin: 1rem 0 0; }
-.boton-face { background: #1877F2; color: #fff; box-shadow: 0 8px 20px -10px rgba(24, 119, 242, .8); }
-.boton-face:hover { background: #0F5FCC; }
+.boton-face { background: #1466D6; color: #fff; box-shadow: 0 8px 20px -10px rgba(24, 119, 242, .8); }
+.boton-face:hover { background: #0F55B8; }
 
 /* portada: vídeo que entra fundido sobre la foto, y el texto que sube */
 .portada-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; z-index: -2; pointer-events: none; background: transparent; }
@@ -681,3 +681,37 @@ body.con-mesa .menu a[href="#como"] { display: none; }
   .hoja-pie { padding-inline: 12px; }
   #fichaAnadir { padding-inline: 8px; }
 }
+
+/* ---- La comida entra enfocándose al cargar (efectos.js) ---- */
+.plato-abre img.enfoca { opacity: .35; filter: blur(14px) saturate(.6); transform: scale(1.08); transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .plato-abre img.enfoca { filter: none; transform: none; }
+  .plato:hover .plato-abre img { transform: none; }
+}
+/* pie: los enlaces legales, en su propia línea */
+.pie-in { row-gap: 12px; }
+.pie .pie-enlaces { grid-column: 2; }
+@media (max-width: 720px) { .pie .pie-enlaces { grid-column: auto; } }
+/* privacidad.html y 404.html */
+.legal-pag { background: var(--crema); color: var(--texto); font-family: var(--f-txt); }
+.legal { max-width: 760px; margin: 0 auto; padding: 40px 22px 88px; line-height: 1.6; }
+.legal h1 { font-family: var(--f-tit); font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; color: var(--cacao); margin: 18px 0 18px; text-wrap: balance; }
+.legal h2 { font-family: var(--f-tit); font-size: 1.35rem; color: var(--cacao); margin: 40px 0 10px; }
+.legal p, .legal li { margin: 0 0 12px; }
+.legal ul { padding-left: 20px; }
+.legal a { color: var(--menta-osc); text-underline-offset: 3px; }
+.legal code { font-size: .88em; white-space: nowrap; }
+.legal-volver { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; }
+.legal-aviso { background: var(--canela-claro); border-radius: var(--radio-p); padding: 14px 18px; }
+.tabla-legal { overflow-x: auto; margin: 8px 0 14px; border: 1px solid var(--linea); border-radius: var(--radio-p); background: var(--papel); }
+.tabla-legal table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: .92rem; }
+.tabla-legal th, .tabla-legal td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+.tabla-legal th { background: var(--crema2); color: var(--cacao); }
+.tabla-legal tr:last-child td { border-bottom: 0; }
+.no-hay { min-height: 100svh; display: grid; place-content: center; justify-items: center; text-align: center; padding: 32px 22px; gap: 6px; }
+.no-hay h1 { font-family: var(--f-tit); color: var(--cacao); font-size: clamp(2rem, 6vw, 3.2rem); margin: 8px 0 4px; }
+.no-hay p { margin: 0; color: var(--suave); }
+.no-hay-acc { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 20px !important; }
+.no-hay-pie { margin-top: 28px !important; font-size: .85rem; }
+/* el botón del asistente no se pierde sobre el pie oscuro */
+.asis-btn { box-shadow: 0 0 0 2px rgb(255 255 255 / .9), var(--sombra-alta); }

@@ -167,6 +167,24 @@ void main(){
     $$('.pasos, .dest-rejilla, .tarjetas, .alerg-lista').forEach((g) => [...g.children].forEach((el, i) => marca(el, i)));
   }
 
+  /* ------------------------------------------------------------------ la comida entra enfocándose */
+  // Las fotos que aún no han llegado empiezan desenfocadas y se enfocan al cargarse (sin JavaScript se ven normales).
+  function decora() {
+    if (quieto.matches) return;
+    $$('.plato:not([data-fx])').forEach((p) => {
+      p.dataset.fx = '1';
+      const img = p.querySelector('.plato-abre img');
+      if (!img || img.complete) return;
+      img.classList.add('enfoca');
+      const fin = () => requestAnimationFrame(() => requestAnimationFrame(() => img.classList.toggle('enfoca', false)));
+      img.addEventListener('load', fin, { once: true }); img.addEventListener('error', fin, { once: true });
+    });
+  }
+  decora();
+  let pendiente = 0;
+  new MutationObserver(() => { if (!pendiente) pendiente = requestAnimationFrame(() => { pendiente = 0; decora(); }); })
+    .observe(document.querySelector('main') || document.body, { childList: true, subtree: true });
+
   /* ------------------------------------------------------------------ el producto vuela al pedido */
   document.addEventListener('mc:anadido', (e) => {
     if (quieto.matches) return;
