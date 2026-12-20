@@ -833,3 +833,36 @@ body.con-mesa .menu a[href="#como"] { display: none; }
 .hoja-pago.aceptado #pagoConfirmar:disabled { background: var(--menta-osc); color: #fff; cursor: default; }
 .boton-sec:disabled { opacity: .45; cursor: not-allowed; }
 .hoja-pago .pago-estado { text-wrap: balance; }
+/* móviles estrechos: el nombre usa todo el ancho y el precio con la cantidad van debajo */
+@media (max-width: 360px) {
+  .linea.con-foto { grid-template-columns: 48px 1fr; column-gap: 12px; row-gap: 8px; align-items: start; }
+  .linea { grid-template-columns: 1fr; }
+  .linea-foto { width: 48px; height: 48px; border-radius: 12px; grid-row: span 2; }
+  .linea-dcha .cantidad button { width: 38px; height: 38px; }
+  .linea-dcha { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+  .linea.con-foto .linea-dcha { grid-column: 2; }
+}
+/* «− 1 +» en las tarjetas de la carta: el mismo gesto que en «Mi pedido» */
+.mas.con-n { background: var(--menta); }
+.mas.con-n:hover { background: var(--menta-osc); }
+.tarjeta-chat .mas.con-n { background: var(--cacao); }
+.mas-cuenta { flex: none; min-width: 20px; text-align: center; font: 700 1.05rem/1 var(--f-txt); font-variant-numeric: tabular-nums; color: var(--cacao); }
+.mas-cuenta.late { animation: late .4s var(--curva); }
+.plato-pie:has(.mas-cuenta) .menos, .plato-pie .mas.con-n, .fila:has(.mas-cuenta) .menos, .fila .mas.con-n { width: 40px; height: 40px; }
+@media (max-width: 720px) {
+  /* en la tarjeta estrecha, «− 1 +» compacto en la misma fila que el precio: la tarjeta no crece y el «+» no se mueve bajo el dedo */
+  .tarjetas .plato-pie:has(.mas-cuenta) { flex-wrap: nowrap; gap: 2px; padding-inline: 8px 6px; }
+  .tarjetas .plato-pie:has(.mas-cuenta) .pr { margin-right: auto; min-width: 0; }
+  .tarjetas .plato-pie:has(.mas-cuenta) .menos, .tarjetas .plato-pie .mas.con-n { width: 36px; height: 36px; }
+  .tarjetas .plato-pie .mas-cuenta { min-width: 18px; font-size: 1rem; }
+}
+@media (max-width: 369px) {
+  /* tarjeta muy estrecha: precio arriba y «− 1 +» debajo a la derecha (si no, el precio se corta) */
+  .tarjetas .plato-pie:has(.mas-cuenta) { flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
+  .tarjetas .plato-pie:has(.mas-cuenta) .pr { flex-basis: 100%; margin-right: 0; }
+}
+/* el total de la barra sube al cambiar (la cifra nueva entra desde abajo) */
+#barraTotal { display: inline-block; font-variant-numeric: tabular-nums; }
+#barraTotal.cifra { animation: cifra .32s var(--curva); }
+@keyframes cifra { from { opacity: 0; transform: translateY(55%); } }
+@media (prefers-reduced-motion: reduce) { #barraTotal.cifra, .recibe { animation: none; } }

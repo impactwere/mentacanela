@@ -109,7 +109,7 @@
     $('#btnPedido').setAttribute('aria-label', n ? `Ver mi pedido: ${n} ${n === 1 ? 'cosa' : 'cosas'}` : 'Ver mi pedido');
     const barra = $('#barraPedido'); barra.hidden = !n;
     document.body.classList.toggle('con-barra', !!n);
-    if (n) { $('#barraTxt').textContent = mesa ? `Ver mi pedido · ${n}` : `Ver mi pedido · ${n} · falta tu mesa`; $('#barraTotal').textContent = MC.euros(totalCarro()); }
+    if (n) { $('#barraTxt').textContent = mesa ? `Ver mi pedido · ${n}` : `Ver mi pedido · ${n} · falta tu mesa`; const bt = $('#barraTotal'), nt = MC.euros(totalCarro()); if (bt.textContent !== nt) { bt.textContent = nt; bt.classList.remove('cifra'); void bt.offsetWidth; bt.classList.add('cifra'); } }
   }
   // el «+» de cada producto enseña cuántos llevas y aparece un «−» para quitar uno
   const ICO_MAS = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
@@ -123,14 +123,22 @@
       if (n === antes && b.dataset.pintado) return;
       b.dataset.pintado = '1'; b.dataset.n = String(n);
       b.classList.toggle('con-n', n > 0);
-      b.innerHTML = n > 0 ? `<span class="mas-n">${n}</span><span class="mas-plus" aria-hidden="true">+</span>` : ICO_MAS;
+      const chat = !!b.closest('.tarjeta-chat');
+      // en la carta: «− 1 +» (el número entre los dos botones); en las tarjetas del asistente, el número en el botón
+      b.innerHTML = chat && n > 0 ? `<span class="mas-n">${n}</span><span class="mas-plus" aria-hidden="true">+</span>` : ICO_MAS;
       b.setAttribute('aria-label', n > 0 ? `Añadir otro ${nom} (llevas ${n})` : `Añadir ${nom}`);
-      if (n > antes && antes >= 0 && b.dataset.visto) { b.classList.remove('late'); void b.offsetWidth; b.classList.add('late'); }
+      let cuenta = b.previousElementSibling && b.previousElementSibling.matches('.mas-cuenta') ? b.previousElementSibling : null;
+      if (n > 0 && !chat) {
+        if (!cuenta) { cuenta = document.createElement('output'); cuenta.className = 'mas-cuenta'; cuenta.setAttribute('aria-hidden', 'true'); b.before(cuenta); }
+        cuenta.textContent = n;
+      } else if (cuenta) { cuenta.remove(); cuenta = null; }
+      if (n !== antes && b.dataset.visto) { const x = cuenta || b; x.classList.remove('late'); void x.offsetWidth; x.classList.add('late'); }
       b.dataset.visto = '1';
-      let menos = b.previousElementSibling && b.previousElementSibling.matches('.menos') ? b.previousElementSibling : null;
-      if (n > 0 && !menos && !b.closest('.tarjeta-chat')) {
+      const ancla = cuenta || b;
+      let menos = ancla.previousElementSibling && ancla.previousElementSibling.matches('.menos') ? ancla.previousElementSibling : null;
+      if (n > 0 && !menos && !chat) {
         menos = document.createElement('button'); menos.type = 'button'; menos.className = 'menos'; menos.dataset.quita = id; menos.innerHTML = ICO_MENOS;
-        b.before(menos);
+        ancla.before(menos);
       }
       if (menos) { if (n > 0) menos.setAttribute('aria-label', `Quitar un ${nom}`); else menos.remove(); }
     });
