@@ -203,6 +203,7 @@ void main(){
       { transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 90}px) scale(1.15)`, opacity: 1, offset: 0.35 },
       { transform: `translate(${dx}px, ${dy}px) scale(.3)`, opacity: 0.2 },
     ], { duration: 720, easing: 'cubic-bezier(.45,.05,.35,1)' });
-    anim.onfinish = () => el.remove(); anim.oncancel = () => el.remove();
+    // al llegar, el botón «recibe» el producto con un pequeño empujón (así se ve dónde ha ido)
+    anim.onfinish = () => { el.remove(); destino.classList.remove('recibe'); void destino.offsetWidth; destino.classList.add('recibe'); }; anim.oncancel = () => el.remove();
   });
 })();

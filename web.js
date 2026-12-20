@@ -400,14 +400,14 @@
       abrePago(r.pedido.total); return;
     }
     enviando = true;
-    const btn = $('#pedidoEnviar'); const txt = btn.textContent; btn.disabled = true; btn.textContent = 'Enviando…';
+    const btn = $('#pedidoEnviar'); const txt = btn.textContent; btn.disabled = true; btn.classList.add('cargando'); btn.textContent = 'Enviando…';
     try {
       const metodo = pagoDemo ? (($('input[name="metodo"]:checked') || {}).value || 'tarjeta') : '';
       const firma = JSON.stringify([r.pedido, pagoDemo, metodo]);
       if (!intento || intento.firma !== firma) intento = { firma, id: MC.uuid(), codigo: MC.codigo() };
       const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo, id: intento.id, codigo: intento.codigo }));
       intento = null;
-      ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l) => ({ cant: l.cant, nombre: l.nombre, eleccion: l.eleccion })) };
+      ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l) => ({ cant: l.cant, nombre: l.nombre, eleccion: l.eleccion, importe: l.importe, foto: (MC.plato(F, l.id) || {}).foto || '' })), ts: Date.now() };
       carro = []; guardaCarro(); $('#pedidoNota').value = '';
       if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, sessionStorage); pintaMesa(); pintaContador(); }
       dlgPedido.close('ok');
@@ -415,21 +415,32 @@
     } catch (e) {
       err.textContent = 'No se ha podido enviar el pedido. Comprueba la conexión y vuelve a intentarlo; si sigue fallando, pídeselo al camarero.';
       err.hidden = false;
-    } finally { enviando = false; btn.disabled = false; btn.textContent = txt; }
+    } finally { enviando = false; btn.disabled = false; btn.classList.remove('cargando'); btn.textContent = txt; }
   }
   $('#pedidoEnviar').addEventListener('click', () => enviar(false));
 
   // ---------------------------------------------------------------- pago simulado (demostración)
   const dlgPago = $('#pago');
+  let pagando = false;
   function abrePago(total) {
-    $('#pagoImporte').textContent = MC.euros(total); $('#pagoEstado').textContent = '';
-    $('#pagoConfirmar').disabled = false; $('#pagoConfirmar').textContent = 'Pagar (simulado)';
+    pagando = false; dlgPago.classList.remove('procesando', 'aceptado');
+    $('#pagoImporte').textContent = MC.euros(total); $('#pagoEstado').textContent = ''; $('#pagoProceso').hidden = true;
+    const b = $('#pagoConfirmar'); b.disabled = false; b.classList.remove('cargando'); b.textContent = 'Pagar (simulado)'; $('#pagoCancelar').disabled = false;
     dlgPago.showModal();
   }
-  $('#pagoCancelar').addEventListener('click', () => dlgPago.close('cancelar'));
+  $('#pagoCancelar').addEventListener('click', () => { if (!pagando) dlgPago.close('cancelar'); });
+  dlgPago.addEventListener('cancel', (e) => { if (pagando) e.preventDefault(); }); // con Esc no se corta un pago a medias
   $('#pagoConfirmar').addEventListener('click', () => {
-    const b = $('#pagoConfirmar'); b.disabled = true; b.textContent = 'Procesando…'; $('#pagoEstado').textContent = 'Conectando con el banco (simulado)…';
-    setTimeout(() => { $('#pagoEstado').textContent = 'Pago simulado aceptado. Enviando tu pedido…'; setTimeout(() => { dlgPago.close('ok'); enviar(true); }, reducido() ? 0 : 500); }, reducido() ? 0 : 1100);
+    if (pagando) return; pagando = true;
+    const b = $('#pagoConfirmar'), q = reducido();
+    b.disabled = true; b.classList.add('cargando'); b.textContent = 'Procesando…'; $('#pagoCancelar').disabled = true;
+    dlgPago.classList.add('procesando'); $('#pagoProceso').hidden = false;
+    $('#pagoEstado').textContent = 'Conectando con el banco (simulado)…';
+    setTimeout(() => {
+      dlgPago.classList.add('aceptado'); b.classList.remove('cargando'); b.textContent = 'Aceptado';
+      $('#pagoEstado').textContent = 'Pago simulado aceptado. Enviando tu pedido…';
+      setTimeout(() => { pagando = false; dlgPago.close('ok'); enviar(true); }, q ? 0 : 700);
+    }, q ? 0 : 1200);
   });
 
   // ---------------------------------------------------------------- confirmación: el pedido ha llegado a la barra
@@ -443,7 +454,15 @@
     $('#okSub').textContent = p.mesa === 'barra' ? 'Ya lo tienen en la barra. Te avisan para recogerlo.' : `Ya lo tienen en la barra. Te lo llevan a la mesa\u00a0${p.mesa}.`;
     $('#okCodigo').textContent = p.codigo;
     const ul = $('#okLineas'); ul.innerHTML = '';
-    p.lineas.forEach((l) => { const li = document.createElement('li'); li.textContent = `${l.cant} × ${l.nombre}${l.eleccion ? ` (${l.eleccion})` : ''}`; ul.append(li); });
+    p.lineas.forEach((l, i) => {
+      const li = document.createElement('li'); li.style.setProperty('--i', i);
+      if (l.foto) { const im = document.createElement('img'); im.src = P.foto(l.foto); im.alt = ''; im.width = 40; im.height = 40; im.decoding = 'async'; li.append(im); }
+      const tx = document.createElement('span'); tx.className = 'ok-l-tx'; tx.textContent = `${l.cant} × ${l.nombre}`;
+      if (l.eleccion) { const e = document.createElement('small'); e.textContent = l.eleccion; tx.append(e); }
+      const pr = document.createElement('span'); pr.className = 'ok-l-pr'; pr.textContent = l.importe != null ? MC.euros(l.importe) : '';
+      li.append(tx, pr); ul.append(li);
+    });
+    $('#okHora').textContent = `Enviado a las ${new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(new Date(p.ts))}`;
     $('#okTotal').textContent = MC.euros(p.total);
     $('#okPago').textContent = p.pago === 'movil'
       ? `Pago simulado con ${METODOS[p.metodo] || 'el móvil'}: es una demostración, no se ha cobrado nada.`
