@@ -866,3 +866,15 @@ body.con-mesa .menu a[href="#como"] { display: none; }
 #barraTotal.cifra { animation: cifra .32s var(--curva); }
 @keyframes cifra { from { opacity: 0; transform: translateY(55%); } }
 @media (prefers-reduced-motion: reduce) { #barraTotal.cifra, .recibe { animation: none; } }
+/* al tacto: lo pulsado se hunde un poco al momento; el «hover» no se queda pegado en el móvil */
+button, a, label { -webkit-tap-highlight-color: transparent; }
+.mas:active, .menos:active { transform: scale(.9); transition-duration: .06s; }
+.barra-pedido button:active, .chip:active, .saltos a:active, .pago:active { transform: scale(.97); transition: transform .06s; }
+.plato-abre:active img { transform: scale(1.03); }
+@media (hover: none) {
+  .mas:hover { transform: none; background: var(--menta); }
+  .mas:disabled:hover, .bloque.fuera .mas:hover { background: #CFC4B8; }
+  .tarjeta-chat .mas.con-n:hover { background: var(--cacao); }
+  .menos:hover { border-color: var(--linea); background: var(--papel); }
+  .plato:hover .plato-abre img { transform: none; filter: none; }
+}
