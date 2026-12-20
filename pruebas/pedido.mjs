@@ -80,7 +80,10 @@ try {
   await cli.type('#pedidoNota', '<img src=x onerror="window.__xss=1">sin hielo');
   const totalWeb = await cli.$eval('#pedidoTotal', (e) => e.textContent);
   await cli.click('#pedidoEnviar'); await espera(700);
-  ok(await cli.$eval('#seguimiento', (d) => d.open), 'tras enviar se abre el seguimiento');
+  ok(await cli.$eval('#confirmacion', (d) => d.open), 'tras enviar sale la confirmación «Pedido enviado»');
+  ok(/mesa 4/.test(await cli.$eval('#okSub', (e) => e.textContent)) && /^[A-Z0-9]{5}$/.test(await cli.$eval('#okCodigo', (e) => e.textContent)), 'la confirmación dice la mesa y el número de pedido');
+  ok(/efectivo/.test(await cli.$eval('#okPago', (e) => e.textContent)), 'la confirmación dice que se paga en efectivo');
+  ok(!(await cli.$('.seg-pasos')), 'ya no hay seguimiento de estados en el móvil');
   ok((await carro(cli)).length === 0, 'el carrito se vacía');
 
   const ped = await panel.evaluate(() => window.__ev.filter((e) => e.t === 'pedido'));
@@ -90,10 +93,7 @@ try {
   ok(ped[0].nota.includes('<img'), 'la nota llega como texto literal');
 
   await panel.evaluate((id) => window.__en.cambiarEstado(id, 'preparando'), ped[0].id); await espera(500);
-  const pasoAhora = await cli.$$eval('.seg-pasos li', (xs) => xs.findIndex((x) => x.classList.contains('ahora')));
-  ok(pasoAhora === 1, 'el cliente ve «preparando» al momento');
-  await panel.evaluate((id) => window.__en.cambiarEstado(id, 'servido', { pagado: true }), ped[0].id); await espera(500);
-  ok(/Pagado en efectivo/.test(await cli.$eval('#segLista', (e) => e.textContent)), 'servido y cobrado en efectivo se refleja');
+  ok(await cli.$eval('#confirmacion', (d) => d.open) && !(await cli.$eval('#toast', (t) => !t.hidden && /preparando/.test(t.textContent))), 'el cambio de estado en el panel no molesta al cliente');
   await cli.keyboard.press('Escape'); await espera(200);
 
   // avisos
@@ -119,7 +119,8 @@ try {
   await cli.click('#pagoConfirmar'); await espera(2600);
   const ped2 = await panel.evaluate(() => window.__ev.filter((e) => e.t === 'pedido'));
   ok(ped2.length === 2 && ped2[1].pago === 'movil' && ped2[1].pagoDemo === true, 'llega el segundo pedido marcado como pago simulado');
-  ok(/no se ha cobrado nada/.test(await cli.$eval('#segLista', (e) => e.textContent)), 'el cliente no lee «pagado» sin cobro real');
+  ok(await cli.$eval('#confirmacion', (d) => d.open), 'tras pagar (simulado) sale «Pedido enviado»');
+  ok(/no se ha cobrado nada/.test(await cli.$eval('#okPago', (e) => e.textContent)), 'el cliente no lee «pagado» sin cobro real');
   await cli.keyboard.press('Escape'); await espera(200);
 
   // corte de desayunos

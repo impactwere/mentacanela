@@ -293,17 +293,21 @@
   </div>
 </dialog>
 
-<!-- estado de mis pedidos -->
-<dialog class="hoja hoja-estado" id="seguimiento" aria-labelledby="segTitulo">
+<!-- pedido enviado: confirmación -->
+<dialog class="hoja hoja-ok" id="confirmacion" aria-labelledby="okTitulo" aria-describedby="okSub">
   <form method="dialog" class="hoja-in">
-    <button class="cerrar" value="cancelar" type="submit" aria-label="Cerrar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <div class="hoja-cuerpo" id="segCuerpo" tabindex="-1">
-      <h3 class="hoja-titulo" id="segTitulo">Tu pedido está en barra</h3>
-      <div id="segLista"></div>
+    <div class="hoja-cuerpo ok-cuerpo" id="okCuerpo" tabindex="-1">
+      <div class="ok-sello" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15.5 27.5l7 7 14-15"/></svg></div>
+      <h3 class="hoja-titulo" id="okTitulo">Pedido enviado</h3>
+      <p class="ok-sub" id="okSub"></p>
+      <p class="ok-codigo">Número de pedido <b id="okCodigo"></b></p>
+      <ul class="ok-lineas" id="okLineas"></ul>
+      <div class="total ok-total"><span>Total</span><b id="okTotal"></b></div>
+      <p class="ok-pago" id="okPago"></p>
     </div>
     <div class="hoja-pie">
       <div class="pie-fila">
-        <button class="boton boton-sec" type="button" id="segMas">Pedir algo más</button>
+        <button class="boton boton-sec" type="button" id="okMas">Pedir algo más</button>
         <button class="boton boton-principal boton-ancho" type="submit" value="ok">Vale</button>
       </div>
     </div>

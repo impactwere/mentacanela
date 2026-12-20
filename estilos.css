@@ -292,16 +292,22 @@ body.con-mesa .saltos { top: calc(var(--cab-h) + 56px); }
 .pago-metodos label:has(input:checked) { border-color: var(--menta); background: var(--menta-velo); }
 .pago-metodos input { accent-color: var(--menta); }
 .pago-estado { min-height: 1.5em; font-weight: 600; color: var(--menta-osc); }
-.seg { border: 1px solid var(--linea); border-radius: 16px; padding: 16px; margin-top: 14px; }
-.seg-cab { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
-.seg-cod { font-family: var(--f-tit); font-size: 1.3rem; color: var(--cacao); }
-.seg-mesa { font-weight: 700; color: var(--menta-osc); }
-.seg-pasos { list-style: none; margin: 14px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.seg-pasos li { text-align: center; font-size: .82rem; font-weight: 600; color: var(--suave); padding-top: 12px; border-top: 4px solid var(--linea); }
-.seg-pasos li.hecho { color: var(--menta-osc); border-top-color: var(--menta); }
-.seg-pasos li.ahora { color: var(--cacao); border-top-color: var(--menta-logo); }
-.seg-res { margin: 0; color: var(--suave); font-size: .9rem; }
-.seg-anulado { color: var(--rojo); font-weight: 700; }
+/* pedido enviado */
+.ok-cuerpo { text-align: center; }
+.ok-cuerpo .hoja-titulo { padding-right: 0; }
+.ok-sello { width: 76px; height: 76px; margin: 8px auto 10px; }
+.ok-sello svg { width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ok-sello circle { fill: var(--menta-velo); stroke: var(--menta); stroke-width: 3; }
+.ok-sello path { stroke: var(--menta-osc); stroke-width: 4; stroke-dasharray: 40; stroke-dashoffset: 40; animation: ok-trazo .45s .15s ease-out forwards; }
+@keyframes ok-trazo { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .ok-sello path { animation: none; stroke-dashoffset: 0; } }
+.ok-sub { margin: 4px 0 14px; font-size: 1.02rem; }
+.ok-codigo { margin: 0 0 14px; color: var(--suave); }
+.ok-codigo b { display: block; margin-top: 2px; font-family: var(--f-tit); font-size: 1.7rem; letter-spacing: .06em; color: var(--cacao); }
+.ok-lineas { list-style: none; margin: 0 0 10px; padding: 12px 0 0; border-top: 1px solid var(--linea); text-align: left; }
+.ok-lineas li { padding: 3px 0; }
+.ok-total { text-align: left; }
+.ok-pago { margin: 0; color: var(--suave); font-size: .9rem; text-align: left; }
 
 .aviso-flotante { pointer-events: none; width: max-content; position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; background: var(--cacao); color: #fff; padding: 12px 18px; border-radius: 999px; font-weight: 600; box-shadow: var(--sombra-alta); max-width: calc(100vw - 32px); text-align: center; animation: entra .3s var(--curva); }
 

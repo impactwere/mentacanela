@@ -619,11 +619,11 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
       const m = W() && W().mesa();
       if (m && m !== 'barra') return avisaCamarero('cuenta');
     }
-    if (/\b(ya (he|hemos) pagado|ya pague|he hecho (el|un) bizum|te he pagado)\b/.test(t)) return R('El pago lo confirma el banco o el local, no este chat. En «Mi pedido» ves el estado de cada pedido; si algo no cuadra, díselo al camarero.', { op: [accion('Ver mis pedidos', () => { W() && W().abreSeguimiento(); return null; })] });
+    if (/\b(ya (he|hemos) pagado|ya pague|he hecho (el|un) bizum|te he pagado)\b/.test(t)) return R('El pago lo confirma el banco o el local, no este chat. Si algo no cuadra, díselo al camarero.', { op: [accion('Ver mi último pedido', () => { W() && W().abreConfirmacion(); return null; })] });
     if (/\b(mi pedido|como va|cuanto tarda|estado del pedido|donde esta mi|ha llegado)\b/.test(t) && !hits.length) {
-      const l = (() => { try { return JSON.parse(localStorage.getItem('mc-mis-pedidos') || '[]').filter((p) => Date.now() - p.ts < 12 * 3600e3); } catch (_) { return []; } })();
-      if (!l.length) return R('Aún no has enviado ningún pedido desde este móvil. Añade lo que quieras y envíalo desde «Mi pedido».', { op: [accion('Ver mi pedido', () => { W() && W().abrePedido(); return null; }, true)] });
-      return R(l.slice(0, 3).map((p) => `• Pedido *${p.codigo}* (${p.mesa === 'barra' ? 'barra' : `mesa ${p.mesa}`}): *${MC.ESTADOS[p.estado] || 'Recibido'}*`).join('\n'), { op: [accion('Ver el detalle', () => { W() && W().abreSeguimiento(); return null; }, true)] });
+      const u = W() && W().ultimo();
+      if (!u) return R('Aún no has enviado ningún pedido desde este móvil. Añade lo que quieras y envíalo desde «Mi pedido».', { op: [accion('Ver mi pedido', () => { W() && W().abrePedido(); return null; }, true)] });
+      return R(`Tu pedido *${u.codigo}* ya está en la barra: en cuanto esté listo te lo llevan${u.mesa === 'barra' ? '' : ` a la mesa ${u.mesa}`}. Si tarda, avisa al camarero.`, { op: [accion('Ver mi pedido enviado', () => { W() && W().abreConfirmacion(); return null; }, true)] });
     }
     // Informarse no debe cambiar la comanda, aunque el texto incluya «quiero» o «pedir».
     if (/\b(quiero saber|quisiera saber|estoy pensando|estamos pensando|me pregunto|antes de pedir|si (pido|pedimos|quisiera)|puedo pedir|se puede pedir|podria pedir|teneis|hay|que (lleva|incluye|trae)|cuanto (pago|pagaria|seria|vale|sale|son|cuesta)|precio de)\b/.test(t) && hits.length) {

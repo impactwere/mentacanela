@@ -1,4 +1,4 @@
-/* MentaCanela · la carta en vivo, el pedido en mesa y su seguimiento.
+/* MentaCanela · la carta en vivo, el pedido en mesa y su confirmación.
    Reglas de la memoria aplicadas: el total lo recalcula quien recibe el pedido (P21) y aquí solo se enseña; nada sale como
    «Pagado» sin cobro (P19: en la demostración se dice «pago simulado»); desayunos solo hasta su hora; alcohol con aviso de
    +18 (P18); todo lo que escribe el visitante se pinta como texto (W0006); el botón de enviar se bloquea mientras envía (W0005);
@@ -334,21 +334,12 @@
     ah.hidden = e.abierto;
     if (!e.abierto) ah.textContent = `Ahora el local está cerrado${e.abre ? ` (abre ${e.abre})` : ''}. En esta demostración puedes probar el pedido igualmente.`;
     $('#pedidoTotal').textContent = MC.euros(totalCarro());
-    pintaMisPedidosEnlace();
   }
   function abrePedido() { $('#pedidoError').hidden = true; pintaPedido(); if (!dlgPedido.open) dlgPedido.showModal(); }
-  $('#btnPedido').addEventListener('click', () => { if (!carro.length && misPedidos().length) abreSeguimiento(); else abrePedido(); });
+  $('#btnPedido').addEventListener('click', abrePedido);
   $('#barraBtn').addEventListener('click', abrePedido);
   $('#irCarta').addEventListener('click', () => { dlgPedido.close(); $('#carta').scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth' }); });
   dlgPedido.addEventListener('click', (e) => { if (e.target === dlgPedido) dlgPedido.close('cancelar'); });
-  function pintaMisPedidosEnlace() {
-    let a = $('#verMisPedidos');
-    const hay = misPedidos().length;
-    if (!hay) { if (a) a.remove(); return; }
-    if (!a) { a = document.createElement('button'); a.type = 'button'; a.id = 'verMisPedidos'; a.className = 'boton boton-sec'; a.style.marginTop = '10px'; a.addEventListener('click', () => { dlgPedido.close(); abreSeguimiento(); }); $('#pedidoTitulo').after(a); }
-    a.textContent = hay === 1 ? 'Ver cómo va mi pedido' : `Ver cómo van mis ${hay} pedidos`;
-  }
-
   let enviando = false;
   $('#mesaSelect').addEventListener('change', () => { $('#mesaSelect').removeAttribute('aria-invalid'); const e = $('#pedidoError'); if (e.textContent === 'Elige tu mesa') e.hidden = true; });
   async function enviar(pagoDemo) {
@@ -373,13 +364,11 @@
     try {
       const metodo = pagoDemo ? (($('input[name="metodo"]:checked') || {}).value || 'tarjeta') : '';
       const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo }));
-      const mio = { id: res.id, codigo: res.codigo, token: res.token, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, ts: Date.now(), estado: 'nuevo', pagado: false,
-        resumen: r.pedido.lineas.map((l) => `${l.cant} × ${l.nombre}`).join(', ') };
-      const l = misPedidos(); l.unshift(mio); guarda('mc-mis-pedidos', l.slice(0, 12));
+      ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l) => ({ cant: l.cant, nombre: l.nombre, eleccion: l.eleccion })) };
       carro = []; guardaCarro(); $('#pedidoNota').value = '';
       if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, sessionStorage); pintaMesa(); pintaContador(); }
       dlgPedido.close('ok');
-      sigue(mio); abreSeguimiento();
+      abreConfirmacion();
     } catch (e) {
       err.textContent = 'No se ha podido enviar el pedido. Comprueba la conexión y vuelve a intentarlo; si sigue fallando, pídeselo al camarero.';
       err.hidden = false;
@@ -400,51 +389,27 @@
     setTimeout(() => { $('#pagoEstado').textContent = 'Pago simulado aceptado. Enviando tu pedido…'; setTimeout(() => { dlgPago.close('ok'); enviar(true); }, reducido() ? 0 : 500); }, reducido() ? 0 : 1100);
   });
 
-  // ---------------------------------------------------------------- seguimiento de mis pedidos
-  const dlgSeg = $('#seguimiento');
-  function misPedidos() {
-    const lista = lee('mc-mis-pedidos', []);
-    if (!Array.isArray(lista)) return [];
-    const vivos = lista.filter((p) => p && p.id && Date.now() - p.ts < 12 * 3600e3);
-    if (vivos.length !== lista.length) guarda('mc-mis-pedidos', vivos);
-    return vivos;
+  // ---------------------------------------------------------------- confirmación: el pedido ha llegado a la barra
+  // Solo se enseña cuando el canal ha aceptado el pedido (si no, enviar() ya ha dicho que no ha salido).
+  const dlgOk = $('#confirmacion');
+  let ultimo = null;
+  const METODOS = { tarjeta: 'tarjeta', bizum: 'Bizum', wallet: 'Apple Pay / Google Pay' };
+  function abreConfirmacion() {
+    if (!ultimo) return;
+    const p = ultimo;
+    $('#okSub').textContent = p.mesa === 'barra' ? 'Ya lo tienen en la barra. Te avisan para recogerlo.' : `Ya lo tienen en la barra. Te lo llevan a la mesa ${p.mesa}.`;
+    $('#okCodigo').textContent = p.codigo;
+    const ul = $('#okLineas'); ul.innerHTML = '';
+    p.lineas.forEach((l) => { const li = document.createElement('li'); li.textContent = `${l.cant} × ${l.nombre}${l.eleccion ? ` (${l.eleccion})` : ''}`; ul.append(li); });
+    $('#okTotal').textContent = MC.euros(p.total);
+    $('#okPago').textContent = p.pago === 'movil'
+      ? `Pago simulado con ${METODOS[p.metodo] || 'el móvil'}: es una demostración, no se ha cobrado nada.`
+      : 'Pagas en efectivo al camarero cuando te lo traiga.';
+    if (!dlgOk.open) dlgOk.showModal();
+    setTimeout(() => $('#okCuerpo').focus({ preventScroll: true }), 50);
   }
-  const seguidos = new Map();
-  function sigue(p) {
-    if (seguidos.has(p.id)) return;
-    seguidos.set(p.id, enlace.seguirPedido(p.id, p.token, ({ estado, pagado }) => {
-      const l = lee('mc-mis-pedidos', []); const x = l.find((y) => y.id === p.id); if (!x) return;
-      const cambio = x.estado !== estado || x.pagado !== pagado;
-      x.estado = estado; x.pagado = pagado; guarda('mc-mis-pedidos', l);
-      if (cambio) { if (dlgSeg.open) pintaSeguimiento(); if (estado === 'preparando') aviso(`Tu pedido ${x.codigo} ya se está preparando`); if (estado === 'servido') aviso(`Pedido ${x.codigo} servido. ¡Que aproveche!`); }
-    }));
-  }
-  function pintaSeguimiento() {
-    const c = $('#segLista'); c.innerHTML = '';
-    const l = misPedidos();
-    $('#segTitulo').textContent = l.length ? (l.some((p) => p.estado !== 'servido' && p.estado !== 'cancelado') ? 'Tu pedido está en barra' : 'Tus pedidos de hoy') : 'Aún no has pedido nada';
-    for (const p of l) {
-      const d = document.createElement('div'); d.className = 'seg';
-      const cab = document.createElement('div'); cab.className = 'seg-cab';
-      const cod = document.createElement('span'); cod.className = 'seg-cod'; cod.textContent = `Pedido ${p.codigo}`;
-      const me = document.createElement('span'); me.className = 'seg-mesa'; me.textContent = p.mesa === 'barra' ? 'En barra' : `Mesa ${p.mesa}`;
-      cab.append(cod, me); d.append(cab);
-      if (p.estado === 'cancelado') { const x = document.createElement('p'); x.className = 'seg-anulado'; x.textContent = 'El local ha anulado este pedido. Pregunta en barra.'; d.append(x); }
-      else {
-        const ol = document.createElement('ol'); ol.className = 'seg-pasos';
-        const orden = ['nuevo', 'preparando', 'servido']; const i = Math.max(0, orden.indexOf(p.estado));
-        orden.forEach((k, j) => { const li = document.createElement('li'); li.textContent = MC.ESTADOS[k]; if (j < i) li.className = 'hecho'; if (j === i) li.className = j === 2 ? 'hecho' : 'ahora'; ol.append(li); });
-        d.append(ol);
-      }
-      const res = document.createElement('p'); res.className = 'seg-res';
-      const pagoTxt = p.pago === 'movil' ? (p.pagoDemo ? 'Pago simulado con el móvil (demostración, no se ha cobrado nada)' : 'Pago con el móvil pendiente') : p.pagado ? 'Pagado en efectivo' : 'Pagas en efectivo al camarero';
-      res.textContent = `${p.resumen} · ${MC.euros(p.total)} · ${pagoTxt}`;
-      d.append(res); c.append(d);
-    }
-  }
-  function abreSeguimiento() { misPedidos().forEach(sigue); pintaSeguimiento(); if (!dlgSeg.open) dlgSeg.showModal(); setTimeout(() => $('#segCuerpo').focus({ preventScroll: true }), 50); }
-  $('#segMas').addEventListener('click', () => { dlgSeg.close(); $('#carta').scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth' }); });
-  dlgSeg.addEventListener('click', (e) => { if (e.target === dlgSeg) dlgSeg.close(); });
+  $('#okMas').addEventListener('click', () => { dlgOk.close(); $('#carta').scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth' }); });
+  dlgOk.addEventListener('click', (e) => { if (e.target === dlgOk) dlgOk.close(); });
 
   // ---------------------------------------------------------------- llamar al camarero / pedir la cuenta
   const ultimoAviso = {};
@@ -506,9 +471,8 @@
 
   datos(); pintaMesa(); pintaContador(); pintaMas(); observaSaltos(); pintaHorario(); filtra();
   setInterval(pintaHorario, 60000);
-  misPedidos().forEach(sigue);
   carga().finally(abreDesdeHash);
 
   // para el asistente y las pruebas
-  window.MCWeb = { anadir, anadeLinea, quitaUno, fijaLinea, abreFicha, abrePedido, abreSeguimiento, F: () => F, carro: () => carro, mesa: () => mesa, enlace, totalCarro, cuantos };
+  window.MCWeb = { anadir, anadeLinea, quitaUno, fijaLinea, abreFicha, abrePedido, abreConfirmacion, ultimo: () => ultimo, F: () => F, carro: () => carro, mesa: () => mesa, enlace, totalCarro, cuantos };
 })();
