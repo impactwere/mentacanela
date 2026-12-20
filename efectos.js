@@ -162,9 +162,16 @@ void main(){
   /* ------------------------------------------------------------------ apariciones al bajar */
   if (!quieto.matches && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver((xs) => xs.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('rv-in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
-    const marca = (el, i = 0) => { if (el.getBoundingClientRect().top < innerHeight * 0.9) return; el.classList.add('rv'); el.style.setProperty('--rv', `${Math.min(i, 6) * 70}ms`); io.observe(el); };
-    $$('.titulo, main .antetitulo:not(.portada .antetitulo), .como-foto, .visita-tarjeta, .horario, .bloque-cab, .alerg-cab').forEach((el) => marca(el));
-    $$('.pasos, .dest-rejilla, .tarjetas, .alerg-lista').forEach((g) => [...g.children].forEach((el, i) => marca(el, i)));
+    // Primero se leen todas las posiciones y después se escribe: leer y escribir alternando obligaba al navegador a
+    // recalcular la página entera (unos 100 elementos) una vez por elemento y bloqueaba el móvil al cargar.
+    const cands = [];
+    $$('.titulo, main .antetitulo:not(.portada .antetitulo), .como-foto, .visita-tarjeta, .horario, .bloque-cab, .alerg-cab').forEach((el) => cands.push([el, 0]));
+    $$('.pasos, .dest-rejilla, .tarjetas, .alerg-lista').forEach((g) => [...g.children].forEach((el, i) => cands.push([el, i])));
+    const limite = innerHeight * 0.9;
+    // Si su sección entera empieza más abajo, no hace falta medir cada tarjeta.
+    const bajo = (el) => { const b = el.closest('.bloque'); return (b && b.getBoundingClientRect().top >= limite) || el.getBoundingClientRect().top >= limite; };
+    cands.filter(([el]) => bajo(el))
+      .forEach(([el, i]) => { el.classList.add('rv'); el.style.setProperty('--rv', `${Math.min(i, 6) * 70}ms`); io.observe(el); });
   }
 
   /* ------------------------------------------------------------------ la comida entra enfocándose */

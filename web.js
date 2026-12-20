@@ -35,7 +35,8 @@
     const ok = mesa === 'barra' || (mesa >= 1 && mesa <= F.mesas);
     if (!ok) mesa = null;
     $('#mesaBarra').hidden = !mesa;
-    document.body.classList.toggle('con-mesa', !!mesa);
+    document.documentElement.classList.remove('mesa-pronto'); // desde aquí manda web.js (ver mesa-pronto.js)
+    document.body.classList.toggle('con-mesa', !!mesa); document.documentElement.classList.toggle('con-mesa', !!mesa);
     if (mesa) $('#mesaNum').textContent = mesa === 'barra' ? 'En barra' : `Mesa ${mesa}`;
     $$('[data-aviso]').forEach((b) => { b.hidden = mesa === 'barra'; });
   }

@@ -112,7 +112,7 @@ h1, h2, h3, h4 { font-family: var(--f-tit); color: var(--cacao); font-weight: 50
 .buscador:focus-within { border-color: var(--menta); box-shadow: 0 0 0 4px var(--menta-velo); }
 .buscador > input { border: 0; outline: 0; background: transparent; flex: 1; min-width: 0; height: 46px; color: var(--texto); }
 .saltos { position: sticky; top: var(--cab-h); z-index: 30; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 14px 2px; margin: 18px -2px 6px; background: var(--crema2); }
-body.con-mesa .saltos { top: calc(var(--cab-h) + 56px); }
+.con-mesa .saltos { top: calc(var(--cab-h) + 56px); }
 .saltos::-webkit-scrollbar { display: none; }
 .saltos a { flex: none; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--linea); background: var(--papel); text-decoration: none; color: var(--texto); font-weight: 500; font-size: .92rem; min-height: 40px; display: flex; align-items: center; transition: background .2s, color .2s, border-color .2s; }
 .saltos a[aria-current="true"] { background: var(--cacao); color: #fff; border-color: var(--cacao); }
@@ -361,7 +361,7 @@ body.con-mesa .saltos { top: calc(var(--cab-h) + 56px); }
   .portada-botones .boton { flex: 1 1 auto; white-space: nowrap; padding-left: 18px; padding-right: 18px; }
   .mesa-txt { display: none; }
   .mesa-barra .chip { min-height: 40px; padding: 0 12px; font-size: .84rem; }
-  body.con-mesa .saltos { top: calc(var(--cab-h) + 56px); }
+  .con-mesa .saltos { top: calc(var(--cab-h) + 56px); }
   .tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .plato-txt { padding: 10px 12px 2px; }
   .plato-n { font-size: 1rem; }
@@ -579,27 +579,27 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
 .portada h1, .titulo { text-wrap: balance; }
 .entradilla { text-wrap: pretty; }
 /* En la mesa (QR) sobra explicar cómo se pide: la barra verde ya dice la mesa y lo importante es la carta */
-body.con-mesa .como { display: none; }
+.con-mesa .como { display: none; }
 @media (max-width: 720px) {
   .franja-larga { display: none; }
   .franja-corta { display: inline; }
   .demo-franja { font-size: .78rem; }
   .demo-franja p { padding: 6px 12px; }
   .portada { --alto-portada: clamp(184px, 36svh, 380px); }
-  body.con-mesa .portada { --alto-portada: clamp(162px, 30svh, 280px); }
-  body.con-mesa .portada .antetitulo, body.con-mesa .portada-botones .boton-sec { display: none; }
-  body.con-mesa .portada h1 { font-size: clamp(1.7rem, 1.2rem + 3.4vw, 2.1rem); }
-  body.con-mesa .entradilla { font-size: .98rem; margin: .5rem 0 1rem; }
-  body.con-mesa .portada-txt { padding-bottom: 26px; }
+  .con-mesa .portada { --alto-portada: clamp(162px, 30svh, 280px); }
+  .con-mesa .portada .antetitulo, .con-mesa .portada-botones .boton-sec { display: none; }
+  .con-mesa .portada h1 { font-size: clamp(1.7rem, 1.2rem + 3.4vw, 2.1rem); }
+  .con-mesa .entradilla { font-size: .98rem; margin: .5rem 0 1rem; }
+  .con-mesa .portada-txt { padding-bottom: 26px; }
   /* «Para empezar»: carrusel que se desliza de lado, con la siguiente tarjeta asomando */
   .dest-rejilla { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 1.2rem -18px 0; padding: 4px 18px 12px; scrollbar-width: none; overscroll-behavior-x: contain; }
   .dest-rejilla::-webkit-scrollbar { display: none; }
   .dest-rejilla > .plato { flex: 0 0 74%; scroll-snap-align: start; scroll-margin-left: 18px; }
   .dest-rejilla .plato-grande .plato-n { font-size: 1.12rem; }
   .destacados { padding-bottom: 40px; }
-  body.con-mesa .destacados .titulo { font-size: 1.45rem; }
+  .con-mesa .destacados .titulo { font-size: 1.45rem; }
 }
-body.con-mesa .menu a[href="#como"] { display: none; }
+.con-mesa .menu a[href="#como"] { display: none; }
 .opciones-chat button:disabled { opacity: .45; cursor: default; }
 .opciones-chat button.elegido:disabled { opacity: 1; background: var(--menta); border-color: var(--menta); color: #fff; }
 
@@ -619,7 +619,7 @@ body.con-mesa .menu a[href="#como"] { display: none; }
   .mesa-acciones { flex-wrap: nowrap; gap: 6px; }
   .mesa-barra .chip { min-height: 44px; font-size: .88rem; padding-inline: 10px; border-color: #ffffffa6; }
   .mesa-num { white-space: nowrap; margin: 0; padding: 4px 8px; font-size: .9rem; }
-  html:has(body.con-mesa) { scroll-padding-top: calc(var(--cab-h) + 124px); }
+  html.con-mesa { scroll-padding-top: calc(var(--cab-h) + 124px); }
   #carta { scroll-margin-top: -56px; padding-top: 32px; }
   .saltos { padding-block: 8px; }
   .bloque { padding-top: 14px; }
@@ -878,3 +878,5 @@ button, a, label { -webkit-tap-highlight-color: transparent; }
   .menos:hover { border-color: var(--linea); background: var(--papel); }
   .plato:hover .plato-abre img { transform: none; filter: none; }
 }
+/* la barra de la mesa ocupa su sitio desde el primer pintado (mesa-pronto.js); web.js la rellena o la quita */
+.mesa-pronto #mesaBarra[hidden] { display: block !important; }
