@@ -229,10 +229,15 @@
 <!-- mi pedido -->
 <dialog class="hoja hoja-pedido" id="pedido" aria-labelledby="pedidoTitulo">
   <form method="dialog" class="hoja-in" id="pedidoForm" novalidate>
-    <button class="cerrar" value="cancelar" type="submit" aria-label="Cerrar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <header class="hoja-cab">
+      <div class="hoja-cab-tx">
+        <h3 class="hoja-titulo" id="pedidoTitulo">Mi pedido</h3>
+        <p class="hoja-cab-sub" id="pedidoResumen" aria-live="polite"></p>
+      </div>
+      <button class="cerrar" value="cancelar" type="submit" aria-label="Cerrar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </header>
     <div class="hoja-cuerpo">
-      <h3 class="hoja-titulo" id="pedidoTitulo">Mi pedido</h3>
-      <div class="bandeja" id="bandeja" aria-hidden="true" hidden></div>
+      <div class="bandeja" id="bandeja" aria-hidden="true" hidden><div class="bandeja-platos" id="bandejaPlatos"></div></div>
       <div id="pedidoVacio" class="vacio" hidden>
         <p>Aún no has añadido nada.</p>
         <button type="button" class="boton boton-sec" id="irCarta">Ver la carta</button>
@@ -250,8 +255,8 @@
         <fieldset class="campo-grupo">
           <legend>¿Cómo vas a pagar?</legend>
           <div class="pagos" id="pagos">
-            <label class="pago"><input type="radio" name="pago" value="efectivo"><span><b>En efectivo</b><small>Pagas al camarero cuando te lo traiga.</small></span></label>
-            <label class="pago"><input type="radio" name="pago" value="movil"><span><b>Con el móvil</b><small>Tarjeta, Apple Pay, Google Pay o Bizum. En esta demostración el pago es simulado.</small></span></label>
+            <label class="pago"><input type="radio" name="pago" value="efectivo"><span class="pago-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg></span><span class="pago-tx"><b>En efectivo</b><small>Pagas al camarero cuando te lo traiga.</small></span><span class="pago-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 12.5l3.5 3.5 7.5-8"/></svg></span></label>
+            <label class="pago"><input type="radio" name="pago" value="movil"><span class="pago-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span><span class="pago-tx"><b>Con el móvil</b><small>Tarjeta, Bizum, Apple Pay o Google Pay. Aquí es simulado.</small></span><span class="pago-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 12.5l3.5 3.5 7.5-8"/></svg></span></label>
           </div>
         </fieldset>
         <label class="campo">
@@ -264,7 +269,7 @@
     </div>
     <div class="hoja-pie" id="pedidoPie">
       <p class="hoja-error" id="pedidoError" role="alert" hidden></p>
-      <div class="total"><span>Total</span><b id="pedidoTotal">0,00&nbsp;€</b></div>
+      <div class="total"><span class="total-tx">Total<small id="pedidoCuantos"></small></span><b id="pedidoTotal">0,00&nbsp;€</b></div>
       <button class="boton boton-principal boton-ancho" type="button" id="pedidoEnviar">Enviar pedido a barra</button>
     </div>
   </form>

@@ -269,33 +269,59 @@
     const o = document.createElement('option'); o.value = 'barra'; o.textContent = 'Estoy en la barra'; s.append(o);
     s.value = val;
   }
-  // La bandeja: cada cosa pedida aparece en su plato sobre una bandeja de madera; lo recién añadido cae encima.
-  let enBandeja = new Set();
-  const salto = (t) => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) | 0; return ((h >>> 0) % 1000) / 1000; };
+  // La bandeja: cada línea del pedido es un plato sobre una bandeja de madera; si llevas varios, se apilan y lo dice («×2»).
+  // Los platos se conservan entre repintados para que se deslicen a su nuevo sitio; lo nuevo cae, lo que se quita se levanta.
+  const SITIOS = [ // centro (x, y en %) y diámetro (en % del alto de la bandeja), colocados a mano para que no parezca una rejilla
+    [], [[50, 50, 92]], [[30, 52, 84], [70, 48, 84]], [[17, 55, 72], [50, 44, 72], [83, 55, 72]],
+    [[20, 30, 62], [55, 25, 62], [37, 75, 62], [74, 70, 62]], [[13, 30, 56], [45, 24, 56], [79, 31, 56], [28, 75, 56], [63, 74, 56]],
+    [[12, 29, 54], [44, 23, 54], [77, 29, 54], [21, 75, 54], [53, 77, 54], [86, 72, 54]],
+  ];
+  const platosB = new Map(); // clave de línea → elemento
+  const giro = (t) => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) | 0; return ((h >>> 0) % 1000) / 1000; };
   function pintaBandeja() {
-    const b = $('#bandeja'); if (!b) return;
-    const piezas = [];
-    carro.forEach((l) => { const p = MC.plato(F, l.id); if (!p || !p.foto) return; for (let k = 0; k < l.cant; k++) piezas.push({ clave: `${claveLinea(l)}#${k}`, foto: p.foto }); });
-    b.hidden = !piezas.length; b.textContent = '';
-    if (!piezas.length) { enBandeja = new Set(); return; }
-    const MAX = 10, ver = piezas.slice(0, MAX), resto = piezas.length - ver.length, n = ver.length;
-    const cols = n <= 4 ? n : n <= 6 ? 3 : n <= 8 ? 4 : 5, filas = Math.ceil(n / cols);
-    const tam = Math.min(0.84 / cols, 0.84 / (2 * filas));
-    const nuevos = new Set();
+    const b = $('#bandeja'), cont = $('#bandejaPlatos'); if (!b || !cont) return;
+    const lineas = carro.map((l) => ({ l, p: MC.plato(F, l.id), k: claveLinea(l) })).filter((x) => x.p && x.p.foto);
+    b.hidden = !lineas.length;
+    const MAX = 6, ver = lineas.length > MAX ? lineas.slice(0, MAX - 1) : lineas, resto = lineas.length - ver.length;
+    const sitios = SITIOS[ver.length + (resto ? 1 : 0)] || [];
+    const vivos = new Set();
     ver.forEach((x, i) => {
-      const fila = Math.floor(i / cols), enFila = fila === filas - 1 ? n - fila * cols : cols, col = i - fila * cols;
-      const j = salto(x.clave);
-      const el = document.createElement('span'); el.className = 'bocado';
-      el.style.setProperty('--x', `${50 + (col - (enFila - 1) / 2) * tam * 105 + (j - 0.5) * 3}%`);
-      el.style.setProperty('--y', `${50 + (fila - (filas - 1) / 2) * tam * 210 + (salto(x.clave + 'y') - 0.5) * 5}%`);
-      el.style.setProperty('--s', `${tam * 100}%`);
-      el.style.setProperty('--r', `${(j - 0.5) * 16}deg`);
-      if (!enBandeja.has(x.clave)) { el.classList.add('cae'); el.style.setProperty('--d', `${nuevos.size * 70}ms`); nuevos.add(x.clave); }
-      const im = document.createElement('img'); im.src = P.foto(x.foto); im.alt = ''; im.width = 96; im.height = 96; im.decoding = 'async';
-      el.append(im); b.append(el);
+      vivos.add(x.k);
+      let el = platosB.get(x.k); const nuevo = !el;
+      if (nuevo) {
+        el = document.createElement('span'); el.className = 'plato-b';
+        el.innerHTML = '<span class="pila pila-2"></span><span class="pila pila-1"></span><span class="ceramica"><span class="comida"><img alt="" width="160" height="160" decoding="async"></span></span><b class="plato-x"></b>';
+        el.querySelector('img').src = P.foto(x.p.foto);
+        el.style.setProperty('--r', `${(giro(x.k) - 0.5) * 24}deg`);
+        platosB.set(x.k, el); cont.append(el);
+        if (!reducido()) { el.classList.add('cae'); el.addEventListener('animationend', () => el.classList.remove('cae'), { once: true }); }
+      }
+      const [cx, cy, d] = sitios[i];
+      el.style.setProperty('--x', `${cx}%`); el.style.setProperty('--y', `${cy}%`); el.style.setProperty('--d', `${(d * 0.433).toFixed(1)}%`);
+      const antes = Number(el.dataset.cant || 0), cant = x.l.cant;
+      el.dataset.cant = String(cant); el.dataset.pila = String(Math.min(3, cant));
+      el.querySelector('.plato-x').textContent = cant > 1 ? `×${cant}` : '';
+      if (!nuevo && cant !== antes && !reducido()) { el.classList.remove('late'); void el.offsetWidth; el.classList.add('late'); }
     });
-    if (resto > 0) { const m = document.createElement('span'); m.className = 'bandeja-mas'; m.textContent = `+${resto}`; b.append(m); }
-    enBandeja = new Set(piezas.map((x) => x.clave));
+    for (const [k, el] of platosB) if (!vivos.has(k)) {
+      platosB.delete(k);
+      if (reducido() || b.hidden) el.remove(); else { el.classList.add('se-va'); setTimeout(() => el.remove(), 320); }
+    }
+    let mas = $('.bandeja-mas', cont);
+    if (resto) {
+      if (!mas) { mas = document.createElement('span'); mas.className = 'bandeja-mas'; cont.append(mas); }
+      const [cx, cy, d] = sitios[sitios.length - 1];
+      mas.style.setProperty('--x', `${cx}%`); mas.style.setProperty('--y', `${cy}%`); mas.style.setProperty('--d', `${(d * 0.433).toFixed(1)}%`);
+      mas.textContent = `+${resto}`;
+    } else if (mas) mas.remove();
+  }
+  const ICO_PAPELERA = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v5M13.5 10.5v5"/></svg>';
+  /** Quita una línea con una pequeña salida (la fila se pliega) antes de repintar. */
+  function quitaLinea(i, li) {
+    if (!li || reducido()) { carro.splice(i, 1); guardaCarro(); pintaPedido(); return; }
+    li.style.height = `${li.offsetHeight}px`; li.classList.add('sale');
+    requestAnimationFrame(() => { li.style.height = '0px'; });
+    setTimeout(() => { carro.splice(i, 1); guardaCarro(); pintaPedido(); }, 260);
   }
   function pintaPedido() {
     pintaBandeja();
@@ -303,24 +329,34 @@
     const vacio = !carro.length;
     $('#pedidoVacio').hidden = !vacio; $('#pedidoDatos').hidden = vacio; $('#pedidoPie').hidden = vacio;
     lineasValidas().forEach(({ l, r }, i) => {
-      const li = document.createElement('li'); li.className = 'linea';
-      const p = MC.plato(F, l.id);
+      const li = document.createElement('li'); li.className = 'linea'; li.dataset.clave = claveLinea(l);
+      const p = MC.plato(F, l.id); const nom = p ? p.corto || p.nombre : 'Producto que ya no está';
       if (p && p.foto) { const im = document.createElement('img'); im.className = 'linea-foto'; im.src = P.foto(p.foto); im.alt = ''; im.width = 56; im.height = 56; im.loading = 'lazy'; im.decoding = 'async'; li.append(im); li.classList.add('con-foto'); }
-      const n = document.createElement('span'); n.className = 'linea-n'; n.textContent = p ? p.corto || p.nombre : 'Producto que ya no está';
-      const pr = document.createElement('span'); pr.className = 'linea-pr'; pr.textContent = r.ok ? MC.euros(r.linea.importe) : '—';
-      li.append(n, pr);
+      const info = document.createElement('div'); info.className = 'linea-info';
+      const n = document.createElement('span'); n.className = 'linea-n'; n.textContent = nom; info.append(n);
       const ex = [r.ok ? r.linea.eleccion : r.error, l.nota ? `«${l.nota}»` : ''].filter(Boolean).join(' · ');
-      if (ex) { const e = document.createElement('span'); e.className = 'linea-e'; e.textContent = ex; if (!r.ok) e.style.color = 'var(--rojo)'; li.append(e); }
-      const ctl = document.createElement('div'); ctl.className = 'linea-ctl';
-      const menos = document.createElement('button'); menos.type = 'button'; menos.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>'; menos.setAttribute('aria-label', 'Quitar uno');
+      if (ex) { const e = document.createElement('span'); e.className = 'linea-e'; e.textContent = ex; if (!r.ok) e.classList.add('mal'); info.append(e); }
+      if (r.ok && l.cant > 1) { const u = document.createElement('span'); u.className = 'linea-u'; u.textContent = `${l.cant} × ${MC.euros(r.linea.unidad)}`; info.append(u); }
+      const dcha = document.createElement('div'); dcha.className = 'linea-dcha';
+      const pr = document.createElement('span'); pr.className = 'linea-pr'; pr.textContent = r.ok ? MC.euros(r.linea.importe) : '—';
+      const paso = document.createElement('div'); paso.className = 'cantidad'; paso.setAttribute('role', 'group'); paso.setAttribute('aria-label', `Cantidad de ${nom}`);
+      const menos = document.createElement('button'); menos.type = 'button'; menos.className = 'paso-menos';
+      menos.innerHTML = l.cant > 1 ? '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>' : ICO_PAPELERA;
+      menos.setAttribute('aria-label', l.cant > 1 ? `Quitar un ${nom}` : `Quitar ${nom} del pedido`);
+      if (l.cant === 1) menos.classList.add('borra');
       const out = document.createElement('output'); out.textContent = l.cant;
-      const mas = document.createElement('button'); mas.type = 'button'; mas.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>'; mas.setAttribute('aria-label', 'Añadir uno');
-      const quitar = document.createElement('button'); quitar.type = 'button'; quitar.className = 'quitar'; quitar.textContent = 'Quitar';
-      menos.addEventListener('click', () => { if (l.cant > 1) l.cant--; else carro.splice(i, 1); guardaCarro(); pintaPedido(); });
-      mas.addEventListener('click', () => { l.cant = Math.min(20, l.cant + 1); guardaCarro(); pintaPedido(); });
-      quitar.addEventListener('click', () => { carro.splice(i, 1); guardaCarro(); pintaPedido(); });
-      ctl.append(menos, out, mas, quitar); li.append(ctl); ul.append(li);
+      const mas = document.createElement('button'); mas.type = 'button'; mas.className = 'paso-mas'; mas.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>'; mas.setAttribute('aria-label', `Añadir otro ${nom}`);
+      if (l.cant >= 20) mas.disabled = true;
+      const reenfoca = (sel) => { const o = $(`#pedidoLineas li[data-clave="${CSS.escape(claveLinea(l))}"] ${sel}`); if (o) { o.focus({ preventScroll: true }); const c = $('output', o.parentElement); if (c && !reducido()) c.classList.add('late'); } };
+      menos.addEventListener('click', () => { if (l.cant > 1) { l.cant--; guardaCarro(); pintaPedido(); reenfoca('.paso-menos'); } else quitaLinea(i, li); });
+      mas.addEventListener('click', () => { l.cant = Math.min(20, l.cant + 1); guardaCarro(); pintaPedido(); reenfoca('.paso-mas'); });
+      paso.append(menos, out, mas); dcha.append(pr, paso);
+      li.append(info, dcha); ul.append(li);
     });
+    const nTot = carro.reduce((s, l) => s + l.cant, 0);
+    const cosas = `${nTot} ${nTot === 1 ? 'producto' : 'productos'}`;
+    $('#pedidoResumen').textContent = vacio ? '' : `${cosas} · ${mesa ? (mesa === 'barra' ? 'en la barra' : `mesa ${mesa}`) : 'elige tu mesa'}`;
+    $('#pedidoCuantos').textContent = vacio ? '' : cosas;
     // mesa
     const fija = $('#mesaFija');
     if (mesa) { fija.hidden = false; fija.textContent = mesa === 'barra' ? 'Estás en la barra' : `Mesa ${mesa} · te lo llevamos aquí`; $('#mesaElegir').hidden = true; }
@@ -343,6 +379,9 @@
   let enviando = false;
   let intento = null; // mismo id y código al reintentar el mismo pedido (si el primero llegó y se perdió la respuesta, el panel no lo duplica)
   $('#mesaSelect').addEventListener('change', () => { $('#mesaSelect').removeAttribute('aria-invalid'); const e = $('#pedidoError'); if (e.textContent === 'Elige tu mesa') e.hidden = true; });
+  $('#mesaSelect').addEventListener('change', () => { const v = $('#mesaSelect').value, n = carro.reduce((t, l) => t + l.cant, 0); if (n) $('#pedidoResumen').textContent = `${n} ${n === 1 ? 'producto' : 'productos'} · ${v === 'barra' ? 'en la barra' : v ? `mesa ${v}` : 'elige tu mesa'}`; });
+  // la cabecera de «Mi pedido» se separa del contenido con una línea solo cuando hay algo debajo
+  $('#pedido .hoja-cuerpo').addEventListener('scroll', (e) => { $('#pedido .hoja-cab').classList.toggle('con-borde', e.currentTarget.scrollTop > 4); }, { passive: true });
   async function enviar(pagoDemo) {
     if (enviando) return;
     const err = $('#pedidoError'); err.hidden = true;
