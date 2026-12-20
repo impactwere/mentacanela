@@ -341,6 +341,7 @@
   $('#irCarta').addEventListener('click', () => { dlgPedido.close(); $('#carta').scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth' }); });
   dlgPedido.addEventListener('click', (e) => { if (e.target === dlgPedido) dlgPedido.close('cancelar'); });
   let enviando = false;
+  let intento = null; // mismo id y código al reintentar el mismo pedido (si el primero llegó y se perdió la respuesta, el panel no lo duplica)
   $('#mesaSelect').addEventListener('change', () => { $('#mesaSelect').removeAttribute('aria-invalid'); const e = $('#pedidoError'); if (e.textContent === 'Elige tu mesa') e.hidden = true; });
   async function enviar(pagoDemo) {
     if (enviando) return;
@@ -363,7 +364,10 @@
     const btn = $('#pedidoEnviar'); const txt = btn.textContent; btn.disabled = true; btn.textContent = 'Enviando…';
     try {
       const metodo = pagoDemo ? (($('input[name="metodo"]:checked') || {}).value || 'tarjeta') : '';
-      const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo }));
+      const firma = JSON.stringify([r.pedido, pagoDemo, metodo]);
+      if (!intento || intento.firma !== firma) intento = { firma, id: MC.uuid(), codigo: MC.codigo() };
+      const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo, id: intento.id, codigo: intento.codigo }));
+      intento = null;
       ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l) => ({ cant: l.cant, nombre: l.nombre, eleccion: l.eleccion })) };
       carro = []; guardaCarro(); $('#pedidoNota').value = '';
       if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, sessionStorage); pintaMesa(); pintaContador(); }
@@ -397,14 +401,14 @@
   function abreConfirmacion() {
     if (!ultimo) return;
     const p = ultimo;
-    $('#okSub').textContent = p.mesa === 'barra' ? 'Ya lo tienen en la barra. Te avisan para recogerlo.' : `Ya lo tienen en la barra. Te lo llevan a la mesa ${p.mesa}.`;
+    $('#okSub').textContent = p.mesa === 'barra' ? 'Ya lo tienen en la barra. Te avisan para recogerlo.' : `Ya lo tienen en la barra. Te lo llevan a la mesa\u00a0${p.mesa}.`;
     $('#okCodigo').textContent = p.codigo;
     const ul = $('#okLineas'); ul.innerHTML = '';
     p.lineas.forEach((l) => { const li = document.createElement('li'); li.textContent = `${l.cant} × ${l.nombre}${l.eleccion ? ` (${l.eleccion})` : ''}`; ul.append(li); });
     $('#okTotal').textContent = MC.euros(p.total);
     $('#okPago').textContent = p.pago === 'movil'
       ? `Pago simulado con ${METODOS[p.metodo] || 'el móvil'}: es una demostración, no se ha cobrado nada.`
-      : 'Pagas en efectivo al camarero cuando te lo traiga.';
+      : p.mesa === 'barra' ? 'Pagas en efectivo en la barra al recogerlo.' : 'Pagas en efectivo al camarero cuando te lo traiga.';
     if (!dlgOk.open) dlgOk.showModal();
     setTimeout(() => $('#okCuerpo').focus({ preventScroll: true }), 50);
   }

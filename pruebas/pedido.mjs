@@ -81,7 +81,7 @@ try {
   const totalWeb = await cli.$eval('#pedidoTotal', (e) => e.textContent);
   await cli.click('#pedidoEnviar'); await espera(700);
   ok(await cli.$eval('#confirmacion', (d) => d.open), 'tras enviar sale la confirmación «Pedido enviado»');
-  ok(/mesa 4/.test(await cli.$eval('#okSub', (e) => e.textContent)) && /^[A-Z0-9]{5}$/.test(await cli.$eval('#okCodigo', (e) => e.textContent)), 'la confirmación dice la mesa y el número de pedido');
+  ok(/mesa\s4/.test(await cli.$eval('#okSub', (e) => e.textContent)) && /^[A-Z0-9]{5}$/.test(await cli.$eval('#okCodigo', (e) => e.textContent)), 'la confirmación dice la mesa y el número de pedido');
   ok(/efectivo/.test(await cli.$eval('#okPago', (e) => e.textContent)), 'la confirmación dice que se paga en efectivo');
   ok(!(await cli.$('.seg-pasos')), 'ya no hay seguimiento de estados en el móvil');
   ok((await carro(cli)).length === 0, 'el carrito se vacía');
