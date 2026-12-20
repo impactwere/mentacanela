@@ -1,0 +1,12 @@
+# GitHub Pages (Jekyll): lo interno no se publica (sigue en el repositorio).
+# Si añades un guion, una prueba o un .md interno, ponlo aquí. Las páginas, los .js, ficha.json, img/ y fuentes-web/ sí se publican.
+exclude:
+  - CLAUDE.md
+  - README.md
+  - PLAN.md
+  - DONE.md
+  - DESIGN.md
+  - construir.py
+  - DEMO-CON-EL-MOVIL.cmd
+  - pruebas
+  - node_modules
