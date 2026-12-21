@@ -229,6 +229,8 @@
     limpiaFalta();
     const puede = !fh && !p.agotado;
     $('#fichaAnadir').disabled = !puede; $('#fichaMenos').disabled = !puede; $('#fichaMas').disabled = !puede;
+    // si ya va marcada una opción por defecto (p. ej. Mahou Sin), la ficha abre con su foto, sin fundido
+    const im0 = $('img', fo); if (im0 && p.variantes) im0.src = P.foto(MC.fotoSel(p, selFicha()));
     pintaFicha();
     if (!ficha.open) ficha.showModal();
     $('.ficha-detalle', ficha).scrollTop = 0;
@@ -246,14 +248,22 @@
     $$('.grupo', ficha).forEach((fs) => { const gr = MC.grupo(F, fs.dataset.grupo); if (gr.tipo !== 'varios' || !gr.max) return; const n = $$('input:checked', fs).length; $$('input', fs).forEach((i) => { i.disabled = !i.checked && n >= gr.max; }); });
     $('#fichaCant').textContent = fichaCant;
     // la foto sigue a lo elegido (pan integral, guacamole, sabor…)
-    const im = $('#fichaFoto img');
+    // fundido: la nueva se revela desde el centro sobre la anterior, de borrosa a nítida, y la anterior se retira al acabar
+    const fo = $('#fichaFoto'), im = fo && fo.querySelector('img:last-of-type');
     if (im && fichaP.variantes) {
       const src = P.foto(MC.fotoSel(fichaP, selFicha()));
       if (im.getAttribute('src') !== src) {
-        im.classList.add('cambia');
-        const listo = () => im.classList.remove('cambia');
-        im.addEventListener('load', listo, { once: true }); im.addEventListener('error', listo, { once: true });
-        im.src = src;
+        const nu = im.cloneNode(); nu.classList.remove('entra', 'sale'); nu.src = src;
+        const entra = () => {
+          if (!nu.isConnected) return;
+          const antes = () => { const v = []; for (let x = nu.previousElementSibling; x; x = x.previousElementSibling) if (x.tagName === 'IMG') v.push(x); return v; };
+          antes().forEach((x) => { x.classList.remove('entra'); x.classList.add('sale'); });
+          nu.classList.add('entra');
+          // solo retira las anteriores: si mientras tanto se eligió otra opción, esa sigue su propio fundido
+          nu.addEventListener('animationend', () => { antes().forEach((x) => x.remove()); nu.classList.remove('entra'); }, { once: true });
+        };
+        nu.style.opacity = '0'; fo.append(nu);
+        (nu.decode ? nu.decode() : Promise.resolve()).catch(() => {}).then(() => { nu.style.opacity = ''; entra(); });
       }
     }
     const u = MC.precioUnidad(F, fichaP, selFicha());

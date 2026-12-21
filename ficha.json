@@ -1173,6 +1173,20 @@
             "kinder",
             "batido de oreo",
             "batido oreo"
+          ],
+          "variantes": [
+            {
+              "si": {
+                "galleta": "huesitos"
+              },
+              "foto": "batido-galleta--huesitos"
+            },
+            {
+              "si": {
+                "galleta": "kinder"
+              },
+              "foto": "batido-galleta--kinder"
+            }
           ]
         },
         {
@@ -1952,7 +1966,15 @@
             "mahou sin",
             "mahou 0 0"
           ],
-          "foto": "cerveza-sin"
+          "foto": "cerveza-sin",
+          "variantes": [
+            {
+              "si": {
+                "mahou-sin": "sin"
+              },
+              "foto": "cerveza-sin--mahou-sin"
+            }
+          ]
         },
         {
           "id": "mahou-sg",
