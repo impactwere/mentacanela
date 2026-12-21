@@ -248,22 +248,17 @@
     $$('.grupo', ficha).forEach((fs) => { const gr = MC.grupo(F, fs.dataset.grupo); if (gr.tipo !== 'varios' || !gr.max) return; const n = $$('input:checked', fs).length; $$('input', fs).forEach((i) => { i.disabled = !i.checked && n >= gr.max; }); });
     $('#fichaCant').textContent = fichaCant;
     // la foto sigue a lo elegido (pan integral, guacamole, sabor…)
-    // fundido: la nueva se revela desde el centro sobre la anterior, de borrosa a nítida, y la anterior se retira al acabar
-    const fo = $('#fichaFoto'), im = fo && fo.querySelector('img:last-of-type');
+    // la foto sigue a lo elegido (pan integral, guacamole, sabor…): cambia al momento con un pop corto
+    const im = $('#fichaFoto img');
     if (im && fichaP.variantes) {
       const src = P.foto(MC.fotoSel(fichaP, selFicha()));
-      if (im.getAttribute('src') !== src) {
-        const nu = im.cloneNode(); nu.classList.remove('entra', 'sale'); nu.src = src;
-        const entra = () => {
-          if (!nu.isConnected) return;
-          const antes = () => { const v = []; for (let x = nu.previousElementSibling; x; x = x.previousElementSibling) if (x.tagName === 'IMG') v.push(x); return v; };
-          antes().forEach((x) => { x.classList.remove('entra'); x.classList.add('sale'); });
-          nu.classList.add('entra');
-          // solo retira las anteriores: si mientras tanto se eligió otra opción, esa sigue su propio fundido
-          nu.addEventListener('animationend', () => { antes().forEach((x) => x.remove()); nu.classList.remove('entra'); }, { once: true });
-        };
-        nu.style.opacity = '0'; fo.append(nu);
-        (nu.decode ? nu.decode() : Promise.resolve()).catch(() => {}).then(() => { nu.style.opacity = ''; entra(); });
+      if (im.dataset.pedida !== src && im.getAttribute('src') !== src) {
+        im.dataset.pedida = src;
+        const pre = new Image(); pre.src = src;
+        (pre.decode ? pre.decode() : Promise.resolve()).catch(() => {}).then(() => {
+          if (im.dataset.pedida !== src) return; // ya se eligió otra cosa
+          im.src = src; im.classList.remove('cambia'); void im.offsetWidth; im.classList.add('cambia');
+        });
       }
     }
     const u = MC.precioUnidad(F, fichaP, selFicha());
