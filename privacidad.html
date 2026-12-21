@@ -16,23 +16,23 @@
 <main class="legal" id="principal">
   <a class="legal-volver" href="./">← Volver a la carta</a>
   <h1>Privacidad, almacenamiento y créditos</h1>
-  <p class="legal-aviso">Esta web es una <b>demostración</b> preparada por ImpactWere para enseñar a MentaCanela cómo podría ser su carta con pedidos en mesa. No es la web oficial del local. Los pedidos se simulan en tu navegador: no se cobra nada ni se avisa al local.</p>
+  <p class="legal-aviso">Esta web es una <b>demostración</b> preparada por ImpactWere para enseñar a MentaCanela cómo podría ser su carta con pedidos en mesa. No es la web oficial del local. Los pedidos de prueba llegan al panel de prueba de la demostración, no al local, y no se cobra nada.</p>
 
   <h2 id="titular">Quién es el titular</h2>
   <p>El titular de esta demostración es ImpactWere (NIF 03249196D, Travesía Medina, 2, Guadalajara · impactwere@gmail.com). Sus datos completos están en su <a href="https://impactwere.com/legal.html#aviso">aviso legal</a>. Si el local adopta la web, aquí figurarán sus propios datos.</p>
 
   <h2 id="privacidad">Qué datos se tratan y para qué</h2>
-  <p>La demostración no envía a ningún servidor lo que haces en ella: la carta, el pedido, el asistente y el panel de prueba funcionan dentro de tu navegador. No usamos cookies, analítica ni herramientas de seguimiento, y las letras e imágenes se sirven desde esta misma web. Los enlaces a Google Maps y a Facebook solo se abren si los pulsas.</p>
-  <p>Escribe solo datos inventados: ni nombres reales, ni teléfonos, ni información sobre tu salud o alergias. Si escribes a ImpactWere por otro canal, usaremos tu mensaje solo para responderte.</p>
+  <p>Para que la carta y el panel de prueba se hablen desde cualquier móvil, cada pedido y aviso de prueba viaja a una base de datos de <b>Supabase</b> (Supabase Inc., encargado del tratamiento; servidores en la Unión Europea, en París). Se guarda solo lo que forma el pedido: mesa, productos, opciones, notas que escribas, forma de pago (siempre simulada) y hora. No se piden nombres, teléfonos ni correos. <b>Lo ve cualquiera que abra el panel de prueba</b>, y se borra solo a las 24 horas. Supabase registra, por seguridad, la dirección IP de cada conexión en sus registros técnicos durante un tiempo limitado.</p>
+  <p>El asistente y el resto de la carta funcionan dentro de tu navegador. No usamos cookies, analítica ni herramientas de seguimiento, y las letras e imágenes se sirven desde esta misma web. Los enlaces a Google Maps y a Facebook solo se abren si los pulsas.</p>
+  <p>Escribe solo datos inventados, también en las notas del pedido: ni nombres reales, ni teléfonos, ni información sobre tu salud o alergias. Si escribes a ImpactWere por otro canal, usaremos tu mensaje solo para responderte.</p>
 
   <h2 id="almacenamiento">Qué se guarda en tu navegador</h2>
-  <p>Solo lo necesario para que la demostración funcione. Se queda en tu dispositivo y nadie más lo ve.</p>
+  <p>Solo lo necesario para que la demostración funcione. Esto se queda en tu dispositivo.</p>
   <div class="tabla-legal" tabindex="0" role="region" aria-label="Tabla: qué se guarda en tu navegador">
     <table>
       <thead><tr><th scope="col">Nombre</th><th scope="col">Tipo</th><th scope="col">Para qué</th><th scope="col">Cuánto dura</th></tr></thead>
       <tbody>
         <tr><td><code>mc-carrito</code></td><td>localStorage</td><td>Lo que has añadido al pedido.</td><td>Hasta que envías el pedido o borras los datos del sitio.</td></tr>
-        <tr><td><code>mc-log-…</code>, <code>mc-carta-…</code></td><td>localStorage</td><td>Los avisos que se intercambian la carta y el panel de prueba abiertos en el mismo navegador, y los cambios de carta hechos en ese panel.</td><td>Los avisos se descartan a las 12 horas; los cambios de carta, hasta que borras los datos del sitio.</td></tr>
         <tr><td><code>mc-mesa</code></td><td>sessionStorage</td><td>El número de mesa del QR.</td><td>Se borra al cerrar la pestaña.</td></tr>
         <tr><td><code>mc-chat</code></td><td>sessionStorage</td><td>La conversación con el asistente.</td><td>Se borra al cerrar la pestaña.</td></tr>
       </tbody>
