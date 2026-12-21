@@ -669,9 +669,10 @@
         },
         {
           "id": "d-tarta",
-          "nombre": "Desayuno con tarta",
+          "nombre": "Desayuno: bebida y porción de tarta casera",
+          "corto": "Desayuno con tarta",
           "precio": 5.5,
-          "desc": "Tu bebida caliente con una porción de nuestras tartas caseras.",
+          "desc": "Incluye bebida (café, Cola Cao o infusión) y una porción de tarta casera.",
           "foto": "desayuno-tarta",
           "grupos": [
             "bebida-desayuno",
@@ -687,9 +688,10 @@
         },
         {
           "id": "d-tostada-tomate",
-          "nombre": "Bebida y tostada con aceite de oliva y tomate",
-          "corto": "Tostada aceite y tomate",
+          "nombre": "Desayuno: bebida y tostada con aceite de oliva y tomate",
+          "corto": "Desayuno con tostada de aceite y tomate",
           "precio": 2.7,
+          "desc": "Incluye bebida: café, Cola Cao o infusión.",
           "foto": "tostada-tomate",
           "grupos": [
             "bebida-desayuno",
@@ -700,14 +702,18 @@
             "tostada con tomate",
             "tostada tomate",
             "tostada de tomate",
-            "pan con tomate"
+            "pan con tomate",
+            "tostada aceite y tomate",
+            "desayuno con tostada de tomate",
+            "desayuno tostada tomate"
           ]
         },
         {
           "id": "d-tostada-mermelada",
-          "nombre": "Bebida y tostada con mermelada y mantequilla",
-          "corto": "Tostada mermelada y mantequilla",
+          "nombre": "Desayuno: bebida y tostada con mermelada y mantequilla",
+          "corto": "Desayuno con tostada de mermelada y mantequilla",
           "precio": 2.7,
+          "desc": "Incluye bebida: café, Cola Cao o infusión.",
           "grupos": [
             "bebida-desayuno",
             "pan",
@@ -716,15 +722,18 @@
           "claves": [
             "tostada con mermelada",
             "tostada mermelada",
-            "mantequilla y mermelada"
+            "mantequilla y mermelada",
+            "tostada mermelada y mantequilla",
+            "desayuno con tostada de mermelada"
           ],
           "foto": "desayuno-mermelada"
         },
         {
           "id": "d-tostada-miel",
-          "nombre": "Bebida y tostada con aceite de oliva y miel de la Alcarria",
-          "corto": "Tostada aceite y miel de la Alcarria",
+          "nombre": "Desayuno: bebida y tostada con aceite de oliva y miel de la Alcarria",
+          "corto": "Desayuno con tostada de aceite y miel",
           "precio": 2.7,
+          "desc": "Incluye bebida: café, Cola Cao o infusión.",
           "grupos": [
             "bebida-desayuno",
             "pan",
@@ -733,15 +742,18 @@
           "claves": [
             "tostada con miel",
             "miel de la alcarria",
-            "tostada miel"
+            "tostada miel",
+            "tostada aceite y miel de la alcarria",
+            "desayuno con tostada de miel"
           ],
-          "foto": "tostada-miel"
+          "foto": "desayuno-miel"
         },
         {
           "id": "d-tostada-jamon",
-          "nombre": "Bebida y tostada con tomate y virutas de jamón",
-          "corto": "Tostada tomate y virutas de jamón",
+          "nombre": "Desayuno: bebida y tostada con tomate y virutas de jamón",
+          "corto": "Desayuno con tostada de tomate y jamón",
           "precio": 3.3,
+          "desc": "Incluye bebida: café, Cola Cao o infusión.",
           "foto": "desayuno-jamon",
           "grupos": [
             "bebida-desayuno",
@@ -751,14 +763,17 @@
           "claves": [
             "tostada con jamon",
             "tostada jamon",
-            "virutas de jamon"
+            "virutas de jamon",
+            "tostada tomate y virutas de jamón",
+            "desayuno con tostada de jamon"
           ]
         },
         {
           "id": "d-tostada-salmorejo",
-          "nombre": "Bebida y tostada con salmorejo y virutas de jamón",
-          "corto": "Tostada salmorejo y virutas de jamón",
+          "nombre": "Desayuno: bebida y tostada con salmorejo y virutas de jamón",
+          "corto": "Desayuno con tostada de salmorejo y jamón",
           "precio": 3.3,
+          "desc": "Incluye bebida: café, Cola Cao o infusión.",
           "grupos": [
             "bebida-desayuno",
             "pan",
@@ -766,15 +781,18 @@
           ],
           "claves": [
             "salmorejo",
-            "tostada salmorejo"
+            "tostada salmorejo",
+            "tostada salmorejo y virutas de jamón",
+            "desayuno con tostada de salmorejo"
           ],
-          "foto": "tostada-salmorejo"
+          "foto": "desayuno-salmorejo"
         },
         {
           "id": "d-croissant-mixto",
-          "nombre": "Bebida y croissant mixto (york y queso)",
-          "corto": "Croissant mixto",
+          "nombre": "Desayuno: bebida y croissant mixto (york y queso)",
+          "corto": "Desayuno con croissant mixto",
           "precio": 3.5,
+          "desc": "Incluye bebida: café, Cola Cao o infusión.",
           "foto": "desayuno-croissant-mixto",
           "grupos": [
             "bebida-desayuno",
@@ -783,14 +801,16 @@
           "claves": [
             "croissant mixto",
             "cruasan mixto",
-            "croisant mixto"
+            "croisant mixto",
+            "desayuno con croissant mixto"
           ]
         },
         {
           "id": "d-croissant-mermelada",
-          "nombre": "Bebida y croissant con mermelada y mantequilla",
-          "corto": "Croissant mermelada y mantequilla",
+          "nombre": "Desayuno: bebida y croissant con mermelada y mantequilla",
+          "corto": "Desayuno con croissant y mermelada",
           "precio": 3,
+          "desc": "Incluye bebida: café, Cola Cao o infusión.",
           "grupos": [
             "bebida-desayuno",
             "avena-desayuno"
@@ -798,7 +818,9 @@
           "claves": [
             "croissant con mermelada",
             "croissant mermelada",
-            "cruasan"
+            "cruasan",
+            "croissant mermelada y mantequilla",
+            "desayuno con croissant"
           ],
           "foto": "desayuno-croissant-mermelada"
         }
