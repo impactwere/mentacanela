@@ -706,6 +706,14 @@
             "tostada aceite y tomate",
             "desayuno con tostada de tomate",
             "desayuno tostada tomate"
+          ],
+          "variantes": [
+            {
+              "si": {
+                "pan": "integral"
+              },
+              "foto": "tostada-tomate--integral"
+            }
           ]
         },
         {
@@ -726,7 +734,15 @@
             "tostada mermelada y mantequilla",
             "desayuno con tostada de mermelada"
           ],
-          "foto": "desayuno-mermelada"
+          "foto": "desayuno-mermelada",
+          "variantes": [
+            {
+              "si": {
+                "pan": "integral"
+              },
+              "foto": "desayuno-mermelada--integral"
+            }
+          ]
         },
         {
           "id": "d-tostada-miel",
@@ -746,7 +762,15 @@
             "tostada aceite y miel de la alcarria",
             "desayuno con tostada de miel"
           ],
-          "foto": "desayuno-miel"
+          "foto": "desayuno-miel",
+          "variantes": [
+            {
+              "si": {
+                "pan": "integral"
+              },
+              "foto": "desayuno-miel--integral"
+            }
+          ]
         },
         {
           "id": "d-tostada-jamon",
@@ -766,6 +790,14 @@
             "virutas de jamon",
             "tostada tomate y virutas de jamón",
             "desayuno con tostada de jamon"
+          ],
+          "variantes": [
+            {
+              "si": {
+                "pan": "integral"
+              },
+              "foto": "desayuno-jamon--integral"
+            }
           ]
         },
         {
@@ -785,7 +817,15 @@
             "tostada salmorejo y virutas de jamón",
             "desayuno con tostada de salmorejo"
           ],
-          "foto": "desayuno-salmorejo"
+          "foto": "desayuno-salmorejo",
+          "variantes": [
+            {
+              "si": {
+                "pan": "integral"
+              },
+              "foto": "desayuno-salmorejo--integral"
+            }
+          ]
         },
         {
           "id": "d-croissant-mixto",
@@ -1048,7 +1088,39 @@
             "batido de vainilla",
             "batido de mango"
           ],
-          "foto": "batido-fresa"
+          "foto": "batido-fresa",
+          "variantes": [
+            {
+              "si": {
+                "sabor-clasico": "chocolate"
+              },
+              "foto": "batido-chocolate"
+            },
+            {
+              "si": {
+                "sabor-clasico": "vainilla"
+              },
+              "foto": "batido-vainilla"
+            },
+            {
+              "si": {
+                "sabor-clasico": "mandarina"
+              },
+              "foto": "batido-mandarina"
+            },
+            {
+              "si": {
+                "sabor-clasico": "mango"
+              },
+              "foto": "batido-mango"
+            },
+            {
+              "si": {
+                "sabor-clasico": "manzana"
+              },
+              "foto": "batido-manzana"
+            }
+          ]
         },
         {
           "id": "batido-platano",
@@ -1097,7 +1169,15 @@
             "batido de ferrero",
             "ferrero"
           ],
-          "foto": "batido-turron"
+          "foto": "batido-turron",
+          "variantes": [
+            {
+              "si": {
+                "turron-ferrero": "ferrero"
+              },
+              "foto": "batido-turron--ferrero"
+            }
+          ]
         },
         {
           "id": "merengada",
@@ -1129,6 +1209,26 @@
             "sorbete",
             "sorbetes",
             "sorbete de limon"
+          ],
+          "variantes": [
+            {
+              "si": {
+                "sabor-sorbete": "mandarina"
+              },
+              "foto": "sorbete-mandarina"
+            },
+            {
+              "si": {
+                "sabor-sorbete": "mango"
+              },
+              "foto": "sorbete-mango"
+            },
+            {
+              "si": {
+                "sabor-sorbete": "manzana-verde"
+              },
+              "foto": "sorbete-manzana-verde"
+            }
           ]
         },
         {
@@ -1158,6 +1258,14 @@
           "claves": [
             "tostada",
             "tostadas"
+          ],
+          "variantes": [
+            {
+              "si": {
+                "pan": "integral"
+              },
+              "foto": "tostada-aceite-tomate--integral"
+            }
           ]
         },
         {
@@ -1168,7 +1276,15 @@
             "pan"
           ],
           "claves": [],
-          "foto": "tostada-mermelada"
+          "foto": "tostada-mermelada",
+          "variantes": [
+            {
+              "si": {
+                "pan": "integral"
+              },
+              "foto": "tostada-mermelada--integral"
+            }
+          ]
         },
         {
           "id": "tostada-jamon",
@@ -1180,7 +1296,28 @@
             "jamon-con",
             "pan"
           ],
-          "claves": []
+          "claves": [],
+          "variantes": [
+            {
+              "si": {
+                "pan": "integral"
+              },
+              "foto": "tostada-jamon--integral"
+            },
+            {
+              "si": {
+                "jamon-con": "salmorejo"
+              },
+              "foto": "tostada-jamon--salmorejo"
+            },
+            {
+              "si": {
+                "jamon-con": "salmorejo",
+                "pan": "integral"
+              },
+              "foto": "tostada-jamon--salmorejo-integral"
+            }
+          ]
         },
         {
           "id": "bikini",
@@ -1393,7 +1530,15 @@
             "cookie",
             "galleta"
           ],
-          "foto": "cookie"
+          "foto": "cookie",
+          "variantes": [
+            {
+              "si": {
+                "cookie-helado": "helado"
+              },
+              "foto": "cookie--helado"
+            }
+          ]
         },
         {
           "id": "crepe-platano",
@@ -1514,7 +1659,15 @@
             "helado de turron",
             "helado de ferrero"
           ],
-          "foto": "helado-turron"
+          "foto": "helado-turron",
+          "variantes": [
+            {
+              "si": {
+                "turron-ferrero": "ferrero"
+              },
+              "foto": "helado-turron--ferrero"
+            }
+          ]
         },
         {
           "id": "helado",
@@ -1528,7 +1681,51 @@
             "helado",
             "helados"
           ],
-          "foto": "helado-sirope"
+          "foto": "helado-sirope",
+          "variantes": [
+            {
+              "si": {
+                "sabor-helado": "vainilla"
+              },
+              "foto": "helado-vainilla"
+            },
+            {
+              "si": {
+                "sabor-helado": "chocolate"
+              },
+              "foto": "helado-chocolate"
+            },
+            {
+              "si": {
+                "sabor-helado": "limon"
+              },
+              "foto": "helado-limon"
+            },
+            {
+              "si": {
+                "sabor-helado": "mandarina"
+              },
+              "foto": "helado-mandarina"
+            },
+            {
+              "si": {
+                "sabor-helado": "fresa"
+              },
+              "foto": "helado-fresa"
+            },
+            {
+              "si": {
+                "sabor-helado": "mango"
+              },
+              "foto": "helado-mango"
+            },
+            {
+              "si": {
+                "sabor-helado": "manzana"
+              },
+              "foto": "helado-manzana"
+            }
+          ]
         }
       ]
     },

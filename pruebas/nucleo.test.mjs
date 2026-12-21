@@ -62,6 +62,14 @@ es('parche con id raro en nuevos se ignora', MC.plato(MC.aplicaParche(F, { nuevo
 es('alérgenos del panel: se guardan limpios', MC.plato(MC.aplicaParche(F, { platos: { gofre: { alergenos: ['gluten', 'huevos', 'gluten', '<img onerror=x>', 7] } } }), 'gofre').alergenos, ['gluten', 'huevos']);
 es('alérgenos que no son lista se quedan vacíos', MC.plato(MC.aplicaParche(F, { platos: { gofre: { alergenos: 'gluten' } } }), 'gofre').alergenos, []);
 es('parche no cambia la ficha original', MC.plato(F, 'red-velvet').precio, 5);
+// foto según lo elegido: gana la variante con más condiciones cumplidas
+const pv = { foto: 'base', variantes: [{ si: { pan: 'integral' }, foto: 'int' }, { si: { base: 'salmorejo' }, foto: 'sal' }, { si: { base: 'salmorejo', pan: 'integral' }, foto: 'sal-int' }] };
+es('foto: sin elegir, la de siempre', MC.fotoSel(pv, {}), 'base');
+es('foto: pan integral', MC.fotoSel(pv, { pan: ['integral'] }), 'int');
+es('foto: salmorejo + integral, la más concreta', MC.fotoSel(pv, { pan: ['integral'], base: ['salmorejo'] }), 'sal-int');
+es('foto: producto sin variantes', MC.fotoSel({ foto: 'x' }, { pan: ['integral'] }), 'x');
+es('foto: todas las variantes de la ficha existen', (() => { const falta = []; for (const s of F.secciones) for (const q of s.platos) for (const v of q.variantes || []) if (!fs.existsSync(new URL(`../img/fotos/${v.foto}.webp`, import.meta.url))) falta.push(v.foto); return falta; })(), []);
+es('foto: cada condición apunta a una opción que existe', (() => { const mal = []; for (const s of F.secciones) for (const q of s.platos) for (const v of q.variantes || []) for (const [g, it] of Object.entries(v.si || {})) if (!(q.grupos || []).includes(g) || !F.grupos[g]?.items.some((i) => i.id === it)) mal.push(`${q.id}:${g}=${it}`); return mal; })(), []);
 es('código de 5 letras', /^[A-Z2-9]{5}$/.test(MC.codigo()), true);
 
 console.log(`${ok} bien, ${mal} mal`);

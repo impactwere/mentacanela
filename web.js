@@ -169,7 +169,7 @@
     guardaCarro();
     const b = $('#btnPedido'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
     if (!callado) aviso(`Añadido: ${l.cant > 1 ? `${l.cant} × ` : ''}${r.linea.nombre}`);
-    document.dispatchEvent(new CustomEvent('mc:anadido', { detail: { id: l.id, foto: (MC.plato(F, l.id) || {}).foto || '', origen: origenAnadir } }));
+    document.dispatchEvent(new CustomEvent('mc:anadido', { detail: { id: l.id, foto: MC.fotoSel(MC.plato(F, l.id), l.sel), origen: origenAnadir } }));
     const origen = origenAnadir?.closest('[data-anade]') || (origenAnadir ? origenFicha : null);
     if (!callado && origen && origen.isConnected) requestAnimationFrame(() => {
       const borde = $('#barraPedido').getBoundingClientRect().top;
@@ -195,6 +195,8 @@
     const p = MC.plato(F, id); if (!p) return;
     fichaP = p; fichaCant = 1; origenFicha = origen || document.activeElement;
     const fo = $('#fichaFoto'); fo.innerHTML = ''; fo.classList.toggle('sin', !p.foto);
+    // las variantes (pan integral, otra salsa, otro sabor…) se precargan para que el cambio de foto sea al momento
+    for (const v of p.variantes || []) if (v.foto) { const pre = new Image(); pre.decoding = 'async'; pre.src = P.foto(v.foto); }
     if (p.foto) { const i = document.createElement('img'); i.src = P.foto(p.foto); i.alt = p.nombre; i.width = 640; i.height = 640; i.decoding = 'async'; fo.append(i); }
     $('#fichaSec').textContent = p.secNombre;
     $('#fichaNombre').textContent = p.nombre;
@@ -243,6 +245,17 @@
     // límite de «varios»: al llegar al máximo, se bloquean las demás casillas
     $$('.grupo', ficha).forEach((fs) => { const gr = MC.grupo(F, fs.dataset.grupo); if (gr.tipo !== 'varios' || !gr.max) return; const n = $$('input:checked', fs).length; $$('input', fs).forEach((i) => { i.disabled = !i.checked && n >= gr.max; }); });
     $('#fichaCant').textContent = fichaCant;
+    // la foto sigue a lo elegido (pan integral, guacamole, sabor…)
+    const im = $('#fichaFoto img');
+    if (im && fichaP.variantes) {
+      const src = P.foto(MC.fotoSel(fichaP, selFicha()));
+      if (im.getAttribute('src') !== src) {
+        im.classList.add('cambia');
+        const listo = () => im.classList.remove('cambia');
+        im.addEventListener('load', listo, { once: true }); im.addEventListener('error', listo, { once: true });
+        im.src = src;
+      }
+    }
     const u = MC.precioUnidad(F, fichaP, selFicha());
     $('#fichaAnadir').textContent = `Añadir · ${MC.euros(u * fichaCant)}`;
   }
@@ -323,7 +336,7 @@
       if (nuevo) {
         el = document.createElement('span'); el.className = 'plato-b';
         el.innerHTML = '<span class="pila pila-2"></span><span class="pila pila-1"></span><span class="ceramica"><span class="comida"><img alt="" width="160" height="160" decoding="async"></span></span><b class="plato-x"></b>';
-        el.querySelector('img').src = P.foto(x.p.foto);
+        el.querySelector('img').src = P.foto(MC.fotoSel(x.p, x.l.sel));
         el.style.setProperty('--r', `${(giro(x.k) - 0.5) * 24}deg`);
         platosB.set(x.k, el); cont.append(el);
         if (!reducido()) { el.classList.add('cae'); el.addEventListener('animationend', () => el.classList.remove('cae'), { once: true }); }
@@ -363,7 +376,7 @@
     lineasValidas().forEach(({ l, r }, i) => {
       const li = document.createElement('li'); li.className = 'linea'; li.dataset.clave = claveLinea(l);
       const p = MC.plato(F, l.id); const nom = p ? p.corto || p.nombre : 'Producto que ya no está';
-      if (p && p.foto) { const im = document.createElement('img'); im.className = 'linea-foto'; im.src = P.foto(p.foto); im.alt = ''; im.width = 56; im.height = 56; im.loading = 'lazy'; im.decoding = 'async'; li.append(im); li.classList.add('con-foto'); }
+      if (p && p.foto) { const im = document.createElement('img'); im.className = 'linea-foto'; im.src = P.foto(MC.fotoSel(p, l.sel)); im.alt = ''; im.width = 56; im.height = 56; im.loading = 'lazy'; im.decoding = 'async'; li.append(im); li.classList.add('con-foto'); }
       const info = document.createElement('div'); info.className = 'linea-info';
       const n = document.createElement('span'); n.className = 'linea-n'; n.textContent = nom; info.append(n);
       const ex = [r.ok ? r.linea.eleccion : r.error, l.nota ? `«${l.nota}»` : ''].filter(Boolean).join(' · ');
@@ -439,7 +452,7 @@
       if (!intento || intento.firma !== firma) intento = { firma, id: MC.uuid(), codigo: MC.codigo() };
       const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo, id: intento.id, codigo: intento.codigo }));
       intento = null;
-      ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l) => ({ cant: l.cant, nombre: l.nombre, eleccion: l.eleccion, importe: l.importe, foto: (MC.plato(F, l.id) || {}).foto || '' })), ts: Date.now() };
+      ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l) => ({ cant: l.cant, nombre: l.nombre, eleccion: l.eleccion, importe: l.importe, foto: MC.fotoSel(MC.plato(F, l.id), l.sel) })), ts: Date.now() };
       carro = []; guardaCarro(); $('#pedidoNota').value = '';
       if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, sessionStorage); pintaMesa(); pintaContador(); }
       dlgPedido.close('ok');
