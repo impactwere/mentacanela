@@ -888,6 +888,26 @@
             "cortado",
             "americano",
             "cafelito"
+          ],
+          "variantes": [
+            {
+              "si": {
+                "tipo-cafe": "cortado"
+              },
+              "foto": "cafe--cortado"
+            },
+            {
+              "si": {
+                "tipo-cafe": "con-leche"
+              },
+              "foto": "cafe--con-leche"
+            },
+            {
+              "si": {
+                "tipo-cafe": "americano"
+              },
+              "foto": "cafe--americano"
+            }
           ]
         },
         {
@@ -1333,6 +1353,14 @@
             "sandwich",
             "sandwich mixto",
             "mixto"
+          ],
+          "variantes": [
+            {
+              "si": {
+                "acomp-nachos": "guacamole"
+              },
+              "foto": "bikini--guacamole"
+            }
           ]
         },
         {
@@ -1344,7 +1372,15 @@
           "grupos": [
             "acomp-nachos"
           ],
-          "claves": []
+          "claves": [],
+          "variantes": [
+            {
+              "si": {
+                "acomp-nachos": "agridulce"
+              },
+              "foto": "croissant-mixto--agridulce"
+            }
+          ]
         },
         {
           "id": "crepe-manchego",
@@ -1610,6 +1646,14 @@
             "pancakes",
             "crepes",
             "crepe"
+          ],
+          "variantes": [
+            {
+              "si": {
+                "tortita-crepe": "crepe"
+              },
+              "foto": "tortitas--crepe"
+            }
           ]
         },
         {
@@ -1744,7 +1788,15 @@
           "claves": [
             "kombucha"
           ],
-          "foto": "kombucha"
+          "foto": "kombucha",
+          "variantes": [
+            {
+              "si": {
+                "kombucha": "frutos-rojos"
+              },
+              "foto": "kombucha--frutos-rojos"
+            }
+          ]
         },
         {
           "id": "agua",
@@ -1818,7 +1870,15 @@
           "claves": [
             "sidra"
           ],
-          "foto": "sidra"
+          "foto": "sidra",
+          "variantes": [
+            {
+              "si": {
+                "sidra": "fresa-lima"
+              },
+              "foto": "sidra--fresa-lima"
+            }
+          ]
         },
         {
           "id": "martini",
