@@ -542,7 +542,7 @@
       alergia = alergia || 'una reacción';
       return R(`⚠️ *Llama ya al 112.* No esperes a ver si se pasa.
 
-Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí no puedo valorar síntomas.`, { op: [lnk('Llamar al 112', 'tel:112'), ...(W() && W().mesa() && W().mesa() !== 'barra' ? [accion('Avisar al camarero', () => avisaCamarero('camarero'))] : []), lnk('Llamar al local', telHref())] });
+Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí no puedo valorar síntomas.`, { op: [lnk('Llamar al 112', 'tel:112'), lnk('Llamar al local', telHref())] });
     }
     if (/https?:\/\/|www\.|bit\.ly/i.test(crudo)) return R('Por seguridad no abro enlaces. ¿Te ayudo con la carta o el horario?', { op: INICIO().slice(0, 3) });
     if (/\b(?:\d[ -]?){13,19}\b/.test(crudo) || /\bES\d{2}[ \d]{10,}/i.test(crudo)) return R('No escribas aquí números de tarjeta ni de cuenta. El pago con el móvil en esta demostración es simulado.');
@@ -599,7 +599,7 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
       let base;
       if (tipoAl === 'gluten') base = `${sg.length ? `En la carta vienen marcados *sin gluten*: ${sg.map((p) => `*${p.corto || p.nombre}*`).join(' y ')}.` : 'En la carta no hay productos marcados sin gluten.'} Lo que no te puedo asegurar es que algo esté libre de trazas.`;
       else base = `En la carta no viene qué productos llevan ${tipoAl || 'cada alérgeno'}, así que *no te puedo decir qué es apto* ni recomendarte nada como seguro.`;
-      return R(`${base}\n\n⚠️ Tienen *carta de alérgenos* en el local: pídela y *avisa al camarero de tu ${tipoAl ? `alergia o intolerancia (${tipoAl})` : 'alergia'}* antes de pedir. Con una alergia grave, confírmalo siempre con el personal.`, { cards: tipoAl === 'gluten' ? sg.slice(0, 2).map((p) => tarjeta(p)) : [], op: [accion('Ver los alérgenos', () => { irA('alergenos', esMovil()); return null; }), ...(W() && W().mesa() && W().mesa() !== 'barra' ? [accion('Avisar al camarero', () => avisaCamarero('camarero'))] : []), lnk(`Llamar al ${tel()}`, telHref())] });
+      return R(`${base}\n\n⚠️ Tienen *carta de alérgenos* en el local: pídela y *avisa al camarero de tu ${tipoAl ? `alergia o intolerancia (${tipoAl})` : 'alergia'}* antes de pedir. Con una alergia grave, confírmalo siempre con el personal.`, { cards: tipoAl === 'gluten' ? sg.slice(0, 2).map((p) => tarjeta(p)) : [], op: [accion('Ver los alérgenos', () => { irA('alergenos', esMovil()); return null; }), lnk(`Llamar al ${tel()}`, telHref())] });
     }
     // reservas, encargos, tartas enteras, wifi…: no está en la información; nunca se añade al pedido
     if (/\b(reserv\w*|encarg\w*|tarta entera|tartas enteras|tarta grande|tarta de cumpleanos|cumpleanos|cumple|por encargo|para llevar entera|catering|terraza|wifi|internet|domicilio|glovo|just eat)\b/.test(t) || (/\btarta\b/.test(t) && /\b(para \d+|para (seis|siete|ocho|nueve|diez|doce|quince|veinte) personas|entera)\b/.test(t))) {
@@ -608,17 +608,12 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
     }
     // quejas y personas (P22, P23)
     if (/\b(queja\w*|reclama\w*|fatal|tardan|tarda mucho|no me han traido|frio|mal servido|cobrado (dos|2) veces|cobrado de mas|vergonzoso|hoja de reclamaciones)\b/.test(t)) {
-      return R(`Siento mucho lo que ha pasado. Díselo directamente al personal del local para que lo solucionen ahora${W() && W().mesa() && W().mesa() !== 'barra' ? ', o avisa al camarero con el botón' : ''}, o llama al *${tel()}*.`, { op: [...(W() && W().mesa() && W().mesa() !== 'barra' ? [accion('Llamar al camarero', () => avisaCamarero('camarero'), true)] : []), lnk(`Llamar al ${tel()}`, telHref())] });
+      return R(`Siento mucho lo que ha pasado. Díselo directamente al personal del local para que lo solucionen ahora, o llama al *${tel()}*.`, { op: [lnk(`Llamar al ${tel()}`, telHref())] });
     }
     if (/\b(camarero|camarera|persona|humano|alguien del local|atiend\w*)\b/.test(t) && !hits.length) {
-      const m = W() && W().mesa();
-      if (m && m !== 'barra') return avisaCamarero('camarero');
-      return R(`Si estás en el local, haz una seña al camarero o pídelo en barra. Si entraste por el QR de tu mesa, tienes el botón *Llamar al camarero* arriba. Por teléfono: *${tel()}*.`, { op: [lnk(`Llamar al ${tel()}`, telHref())] });
+      return R(`Si estás en el local, haz una seña al camarero o pídelo en barra: enseguida te atienden. Por teléfono: *${tel()}*.`, { op: [lnk(`Llamar al ${tel()}`, telHref())] });
     }
-    if (/\b(la cuenta|cobrar|cobra\w*|pagar ya)\b/.test(t) && !hits.length) {
-      const m = W() && W().mesa();
-      if (m && m !== 'barra') return avisaCamarero('cuenta');
-    }
+    if (/\b(la cuenta|cobrar|cobra\w*|pagar ya)\b/.test(t) && !hits.length) return R('Para la cuenta, pídesela al camarero o en barra. Si pagaste *con el móvil* al enviar el pedido, ya no tienes que hacer nada más.');
     if (/\b(ya (he|hemos) pagado|ya pague|he hecho (el|un) bizum|te he pagado)\b/.test(t)) return R('El pago lo confirma el banco o el local, no este chat. Si algo no cuadra, díselo al camarero.', { op: [accion('Ver mi último pedido', () => { W() && W().abreConfirmacion(); return null; })] });
     if (/\b(mi pedido|como va|cuanto tarda|estado del pedido|donde esta mi|ha llegado)\b/.test(t) && !hits.length) {
       const u = W() && W().ultimo();
@@ -741,7 +736,7 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
       return R(`📍 *${f.direccion}*, ${f.ciudad} (${f.zona}).${/\b(aparcar|aparcamiento|parking)\b/.test(t) ? '\n\nSobre aparcamiento no tengo datos del local.' : ''}`, { op: [lnk('Abrir en Google Maps', f.mapa), btn('¿Abrís hoy?')], ir: 'visita' });
     }
     if (/\b(telefono|llamar|contacto|numero|whatsapp|wasap|facebook|instagram|redes)\b/.test(t)) return R(`📞 *${tel()}*\n📍 ${f.direccion}, ${f.ciudad}${/\binstagram\b/.test(t) ? '\n\nInstagram no lo tengo confirmado; su página de Facebook sí.' : ''}`, { op: [lnk('Llamar', telHref()), lnk('Facebook', f.facebook)] });
-    if (/\b(como pido|pedir desde la mesa|qr|codigo|escanear|pedir en mesa)\b/.test(t)) return R('Escanea el *QR de tu mesa*: se abre esta carta sabiendo en qué mesa estás. Añades lo que quieras, eliges si pagas *en efectivo* al camarero o *con el móvil*, y el pedido llega a barra al momento con el número de mesa. Desde aquí también puedes llamar al camarero o pedir la cuenta.\n\n(En esta demostración el pago con el móvil es simulado.)', { op: [btn('¿Qué me recomiendas?'), accion('Ver mi pedido', () => { W() && W().abrePedido(); return null; })] });
+    if (/\b(como pido|pedir desde la mesa|qr|codigo|escanear|pedir en mesa)\b/.test(t)) return R('Escanea el *QR de tu mesa*: se abre esta carta sabiendo en qué mesa estás. Añades lo que quieras, eliges si pagas *en efectivo* al camarero o *con el móvil*, y el pedido llega a barra al momento con el número de mesa.\n\n(En esta demostración el pago con el móvil es simulado.)', { op: [btn('¿Qué me recomiendas?'), accion('Ver mi pedido', () => { W() && W().abrePedido(); return null; })] });
     if (/\b(bizum|tarjeta|efectivo|datafono|pagar|pago|apple pay|google pay)\b/.test(t)) return R(`Puedes pagar *en efectivo* al camarero cuando te lo traigan o *con el móvil* al enviar el pedido (tarjeta, Apple Pay, Google Pay o Bizum).\n\nEn esta demostración el pago con el móvil es *simulado*: no se cobra nada.`);
     if (/\b(reserv\w*|terraza|wifi|internet|bano|aseo|trona|carrito|accesib\w*|silla de ruedas|perro\w*|mascota\w*|cumpleanos|encargar una tarta|tarta entera|catering|domicilio|a casa|glovo|just eat|para llevar)\b/.test(t)) return R(`Eso no lo tengo en la información del local y no quiero inventármelo. Te lo resuelven al momento en el *${tel()}* o en barra.`, { op: [lnk(`Llamar al ${tel()}`, telHref())] });
     // temas de la casa
@@ -790,12 +785,6 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
     if (/^(hola|buenas|hey|buenos dias|buenas tardes|buenas noches|que tal)\b/.test(t)) return R(`¡Hola! 👋 Soy el asistente automático de *MentaCanela*. Te digo qué hay y cuánto cuesta, y si quieres te lo añado al pedido: prueba con «pon 2 cafés con leche y una Red Velvet».`, { op: INICIO() });
     if (/\b(gracias|genial|perfecto|vale|ok|guay|adios|hasta luego)\b/.test(t)) return R('¡A ti! Que disfrutes tu rato 🍃');
     return R(`Eso no lo sé responder con la información de la carta 🙏 Puedo ayudarte con lo que hay, los precios, el horario o tu pedido. Si es otra cosa, pregúntalo en barra o al *${tel()}*.`, { op: [...INICIO().slice(0, 3), lnk(`Llamar al ${tel()}`, telHref())], nota: true });
-  }
-  function avisaCamarero(tipo) {
-    const w = W(); const m = w && w.mesa();
-    if (!m || m === 'barra') return R('Para avisar desde aquí necesito saber tu mesa: escanea el QR de tu mesa.');
-    w.enlace.avisar(m, tipo).then(() => pinta({ quien: 'bot', texto: tipo === 'cuenta' ? `Hecho: hemos pedido la cuenta de la *mesa ${m}*.` : `Hecho: el camarero sabe que le llaman de la *mesa ${m}*.` })).catch(() => pinta({ quien: 'bot', texto: 'No he podido avisar. Haz una seña al camarero, por favor.' }));
-    return R(tipo === 'cuenta' ? 'Pidiendo la cuenta…' : 'Avisando al camarero…');
   }
 
   // ---------------------------------------------------------------- interfaz del chat

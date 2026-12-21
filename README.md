@@ -1,7 +1,7 @@
 # MentaCanela · carta con pedidos en mesa (propuesta de ImpactWere)
 
 Web de MentaCanela Café Bar (Calle San Roque 8, Guadalajara): la carta completa con fotos, pedidos desde la mesa con el QR,
-pago en efectivo o con el móvil, seguimiento del pedido, botones de «llamar al camarero» y «pedir la cuenta», y un asistente
+pago en efectivo o con el móvil (simulado en la demo), confirmación «Pedido enviado» y un asistente
 que contesta sobre la carta y añade cosas al pedido.
 
 - Web: https://impactwere.com/mentacanela/ (con mesa: `?mesa=4`)

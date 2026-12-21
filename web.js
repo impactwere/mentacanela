@@ -38,7 +38,6 @@
     document.documentElement.classList.remove('mesa-pronto'); // desde aquí manda web.js (ver mesa-pronto.js)
     document.body.classList.toggle('con-mesa', !!mesa); document.documentElement.classList.toggle('con-mesa', !!mesa);
     if (mesa) $('#mesaNum').textContent = mesa === 'barra' ? 'En barra' : `Mesa ${mesa}`;
-    $$('[data-aviso]').forEach((b) => { b.hidden = mesa === 'barra'; });
   }
 
   // ---------------------------------------------------------------- abierto / cerrado y horario
@@ -225,7 +224,7 @@
       fs.append(ops); g.append(fs);
     }
     $('#fichaNota').value = '';
-    $('#fichaError').hidden = true;
+    limpiaFalta();
     const puede = !fh && !p.agotado;
     $('#fichaAnadir').disabled = !puede; $('#fichaMenos').disabled = !puede; $('#fichaMas').disabled = !puede;
     pintaFicha();
@@ -247,13 +246,37 @@
     const u = MC.precioUnidad(F, fichaP, selFicha());
     $('#fichaAnadir').textContent = `Añadir · ${MC.euros(u * fichaCant)}`;
   }
-  ficha.addEventListener('change', pintaFicha);
+  // Si falta elegir algo, se marca en su propio grupo (no en un cartel fijo junto al botón) y se quita al elegir.
+  function limpiaFalta() {
+    $$('.grupo.falta', ficha).forEach((fs) => { fs.classList.remove('falta'); const e = $('.grupo-error', fs); if (e) e.remove(); });
+    $('#fichaError').hidden = true;
+  }
+  function grupoQueFalta() {
+    return $$('.grupo', ficha).find((fs) => {
+      const gr = MC.grupo(F, fs.dataset.grupo); if (!gr) return false;
+      const n = $$('input:checked', fs).length;
+      return n < (gr.tipo === 'uno' ? (gr.obligatorio ? 1 : 0) : (gr.min || 0));
+    });
+  }
+  ficha.addEventListener('change', () => { limpiaFalta(); pintaFicha(); });
   $('#fichaMenos').addEventListener('click', () => { fichaCant = Math.max(1, fichaCant - 1); pintaFicha(); });
   $('#fichaMas').addEventListener('click', () => { fichaCant = Math.min(20, fichaCant + 1); pintaFicha(); });
   $('#fichaAnadir').addEventListener('click', () => {
     const l = { id: fichaP.id, cant: fichaCant, sel: selFicha(), nota: $('#fichaNota').value };
     const r = MC.validaLinea(F, l);
-    if (!r.ok) { const e = $('#fichaError'); e.textContent = r.error.replace(/^[^:]+: /, ''); e.hidden = false; return; }
+    if (!r.ok) {
+      limpiaFalta();
+      const fs = grupoQueFalta();
+      if (fs) {
+        const gr = MC.grupo(F, fs.dataset.grupo);
+        const e = document.createElement('p'); e.className = 'grupo-error'; e.setAttribute('role', 'alert');
+        e.textContent = gr.tipo === 'uno' ? `Elige una opción de ${gr.nombre.toLowerCase()} para seguir.` : `Elige al menos ${gr.min} para seguir.`;
+        fs.classList.add('falta'); fs.append(e);
+        fs.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        const i = $('input', fs); if (i) i.focus({ preventScroll: true });
+      } else { const e = $('#fichaError'); e.textContent = r.error.replace(/^[^:]+: /, ''); e.hidden = false; }
+      return;
+    }
     origenAnadir = $('#fichaFoto img') || $('#fichaAnadir');
     if (anadeLinea(l)) ficha.close('ok');
   });
@@ -482,17 +505,6 @@
   $('#okMas').addEventListener('click', () => { dlgOk.close(); $('#carta').scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth' }); });
   dlgOk.addEventListener('click', (e) => { if (e.target === dlgOk) dlgOk.close(); });
 
-  // ---------------------------------------------------------------- llamar al camarero / pedir la cuenta
-  const ultimoAviso = {};
-  $$('[data-aviso]').forEach((b) => b.addEventListener('click', async () => {
-    const tipo = b.dataset.aviso;
-    if (!mesa || mesa === 'barra') return;
-    if (Date.now() - (ultimoAviso[tipo] || 0) < 30000) { aviso('Ya hemos avisado: enseguida vienen.'); return; }
-    b.disabled = true;
-    try { await enlace.avisar(mesa, tipo); ultimoAviso[tipo] = Date.now(); aviso(tipo === 'cuenta' ? `Hemos pedido la cuenta de la mesa ${mesa}.` : `Hemos avisado al camarero: mesa ${mesa}.`); }
-    catch (_) { aviso('No se ha podido avisar. Haz una seña al camarero, por favor.'); }
-    finally { b.disabled = false; }
-  }));
 
   // En móvil el mismo botón del asistente viaja a la cabecera. El carrito queda libre.
   const enCabecera = matchMedia('(max-width: 720px)');

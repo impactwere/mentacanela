@@ -1,7 +1,7 @@
 // Simulaciones de la demo con el móvil, de punta a punta y como en la realidad: arranca pruebas/demo-movil.py (lo mismo
 // que DEMO-CON-EL-MOVIL.cmd), abre el panel por la IP de la wifi, toma el QR que da el propio panel y pide desde varios
 // «móviles» (cada uno un navegador aparte: Android, iPhone y uno pequeño) pulsando como un dedo.
-// Comprueba que cada pedido llega al panel una sola vez, con su mesa, sus líneas, su total y su forma de pago; avisos,
+// Comprueba que cada pedido llega al panel una sola vez, con su mesa, sus líneas, su total y su forma de pago;
 // estados, agotados, recargas, cortes de wifi, doble pulsación, pedidos a la vez y el servidor reiniciado.
 //   CHROME=<chrome.exe> node pruebas/demo-movil.mjs [--puerto 8899] [--fotos carpeta]
 // Datos inventados. No sale nada a internet: todo va al servidor de la demo en este ordenador.
@@ -164,7 +164,6 @@ try {
   titulo('4. Móvil de 320 px · barra · con alcohol');
   const b = await pagina('barra-320', `${BASE}/?mesa=barra`, { ancho: 320, alto: 640, movil: true, ua: ANDROID });
   ok(await b.$eval('#mesaNum', (e) => e.textContent) === 'En barra', 'sale «En barra»');
-  ok(await b.$$eval('[data-aviso]', (xs) => xs.every((x) => x.hidden)), 'en la barra no hay botones de camarero ni cuenta');
   await anade(b, 'copa-mahou'); await abrePedido(b);
   ok(!(await b.$eval('#avisoAlcohol', (e) => e.hidden)), 'avisa de que lleva alcohol (+18)');
   const o4 = await envia(b);
@@ -188,14 +187,10 @@ try {
   await cierraOk(s);
   ok(await s.$eval('#mesaNum', (e) => e.textContent) === 'Mesa 9', 'el móvil recuerda la mesa 9 para el siguiente pedido');
 
-  // ================================================================ 6. avisos de mesa
-  titulo('6. Llamar al camarero y pedir la cuenta');
-  await a.tap('[data-aviso="camarero"]'); await espera(300);
-  await a.tap('[data-aviso="cuenta"]'); await espera(300);
-  const av = await hasta(pan, () => { const t = [...document.querySelectorAll('#avisos .aviso-mesa')].map((x) => x.textContent); return t.length >= 2 && t; }, null, 6000);
-  ok(av && av.some((t) => /Mesa 4.*camarero/.test(t)) && av.some((t) => /Mesa 4.*cuenta/.test(t)), `el panel enseña los dos avisos de la mesa 4 (${av && av.join(' / ')})`);
-  await pan.evaluate(() => document.querySelectorAll('#avisos .aviso-mesa button').forEach((x) => x.click()));
-  ok(await hasta(pan, () => document.querySelectorAll('#avisos .aviso-mesa').length === 0, null, 4000), 'al pulsar «Atendido» desaparecen');
+  // ================================================================ 6. sin avisos de mesa
+  titulo('6. Sin botones de camarero ni cuenta (se quitaron)');
+  ok(!(await a.$('[data-aviso]')) && !/camarero|la cuenta/i.test(await a.$eval('#mesaBarra', (e) => e.textContent)), 'la barra de la mesa no tiene botones de camarero ni cuenta');
+  ok(!(await pan.$('#avisos')), 'el panel no tiene zona de avisos de mesa');
   await foto(pan, '06-panel-comandas');
 
   // ================================================================ 7. estados en el panel

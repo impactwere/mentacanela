@@ -1,6 +1,6 @@
 // Recorrido completo en un navegador de verdad y en modo «local» (nada sale a internet):
 // cliente en la mesa 4 → añade, elige opciones, pide en efectivo y con el móvil (simulado) → el panel lo recibe con
-// el total recalculado → cambia el estado → el cliente lo ve; avisos al camarero; corte de desayunos; asistente; XSS.
+// el total recalculado → cambia el estado → el cliente lo ve; ficha con opción obligatoria; corte de desayunos; asistente; XSS.
 //   CHROME=<chrome.exe> node pruebas/pedido.mjs [http://127.0.0.1:8795] [--fotos carpeta]
 import { requiere, espera, PERMITIDOS } from './barrido.mjs';
 import fs from 'node:fs';
@@ -96,13 +96,20 @@ try {
   ok(await cli.$eval('#confirmacion', (d) => d.open) && !(await cli.$eval('#toast', (t) => !t.hidden && /preparando/.test(t.textContent))), 'el cambio de estado en el panel no molesta al cliente');
   await cli.keyboard.press('Escape'); await espera(200);
 
-  // avisos
-  await cli.click('[data-aviso="camarero"]'); await espera(400);
-  await cli.click('[data-aviso="cuenta"]'); await espera(400);
-  const av = await panel.evaluate(() => window.__ev.filter((e) => e.t === 'aviso').map((e) => `${e.mesa}:${e.tipo}`));
-  ok(av.includes('4:camarero') && av.includes('4:cuenta'), `llegan los avisos (${av.join(', ')})`);
-  await cli.click('[data-aviso="camarero"]'); await espera(300);
-  ok((await panel.evaluate(() => window.__ev.filter((e) => e.t === 'aviso').length)) === 2, 'un segundo aviso seguido no se repite (30 s)');
+  // sin avisos de mesa
+  ok(!(await cli.$('[data-aviso]')), 'no hay botones de llamar al camarero ni de pedir la cuenta');
+
+  // ficha con opción obligatoria: si falta, se marca en su grupo y se quita al elegir
+  await cli.evaluate(() => { const f = window.MCWeb.F(); for (const s of f.secciones) for (const p of s.platos) for (const g of p.grupos || []) { const gr = f.grupos[g]; if (gr && gr.tipo === 'uno' && gr.obligatorio && !gr.items.some((i) => ['blanco', 'normal', 'sin'].includes(i.id)) && !p.agotado && !window.MC.fueraDeHora(p)) { window.MCWeb.abreFicha(p.id); return; } } });
+  await espera(400);
+  if (await cli.$eval('#ficha', (d) => d.open)) {
+    await cli.click('#fichaAnadir'); await espera(500);
+    const falta = await cli.evaluate(() => { const fs = document.querySelector('#fichaGrupos .grupo.falta'); return fs && { msg: fs.querySelector('.grupo-error')?.textContent, pie: !document.querySelector('#fichaError').hidden }; });
+    ok(falta && /Elige/.test(falta.msg) && !falta.pie, `falta una opción: se marca en su grupo, no en un cartel junto al botón («${falta && falta.msg}»)`);
+    await cli.evaluate(() => document.querySelector('#fichaGrupos .grupo.falta input').click()); await espera(200);
+    ok(await cli.evaluate(() => !document.querySelector('.grupo.falta, .grupo-error') && document.querySelector('#fichaError').hidden), 'al elegir la opción, el aviso desaparece');
+    await cli.keyboard.press('Escape'); await espera(300);
+  } else ok(false, 'no se encuentra un producto con opción obligatoria');
 
   // pago con el móvil (simulado)
   await cli.click('[data-anade="cafe"]'); await espera(400);

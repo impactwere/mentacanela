@@ -77,12 +77,6 @@ try {
   const pan2 = await pagina('panel 2', PANEL, false);
   await pan2.click('#b-demo'); await espera(1500);
   ok(r1 && await comanda(pan2, r1.codigo), 'otro ordenador que abre el panel después también lo ve');
-  // aviso al camarero desde la mesa
-  const hayAviso = await mov.$('#llamar, [data-aviso="camarero"]');
-  if (hayAviso) {
-    await mov.evaluate(() => (document.querySelector('#llamar') || document.querySelector('[data-aviso="camarero"]')).click()); await espera(800);
-    ok(await hasta(pan, () => [...document.querySelectorAll('#avisos *, .aviso')].some((e) => /12/.test(e.textContent)), null, 12000), 'el aviso al camarero llega al panel');
-  }
   ok(!errores.length, 'sin errores en consola', errores.join(' | '));
 } catch (e) { mal++; console.log(`  ✗ se ha parado: ${e.message}`); }
 await nav.close();

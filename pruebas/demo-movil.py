@@ -14,7 +14,7 @@ import functools, http.server, json, pathlib, re, socket, sys, threading, time, 
 
 WEB = pathlib.Path(__file__).resolve().parent.parent
 PANEL = WEB.parent / 'WEB_mentacanela-panel'
-TIPOS = {'pedido', 'estado', 'aviso', 'aviso-ok', 'carta'}
+TIPOS = {'pedido', 'estado', 'carta'}
 MAX_EVENTOS = 2000
 eventos, base, cerrojo = [], 0, threading.Lock()  # base = cuántos eventos viejos se han tirado (los índices no se mueven)
 envios = {}  # ip -> [tiempos] para frenar a quien mande demasiado
