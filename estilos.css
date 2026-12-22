@@ -63,24 +63,12 @@ h1, h2, h3, h4 { font-family: var(--f-tit); color: var(--cacao); font-weight: 50
 .mesa-num { font-weight: 700; background: rgba(255, 255, 255, .16); padding: 3px 10px; border-radius: 999px; margin-right: 6px; }
 
 /* ---------------------------------------------------------------- portada */
-/* La mesa del café con una bandeja que cambia con la hora (web.js · pintaPortada). Lo que hay en la bandeja se pulsa y se pide. */
-.portada { position: relative; min-height: min(84vh, 740px); display: flex; align-items: center; overflow: hidden; isolation: isolate; background: var(--crema); }
-.portada-escena { position: absolute; right: 0; top: 0; width: max(76%, 940px); aspect-ratio: 1; z-index: -1; }
-.portada-mesa { position: absolute; inset: 0; width: 100%; height: 100%; }
-.portada-escena::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, var(--crema) 0%, rgb(251 247 240 / .94) 14%, rgb(251 247 240 / .55) 30%, rgb(251 247 240 / 0) 46%); }
-.portada-escena::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1s; }
-[data-momento="tarde"] .portada-escena::after { opacity: 1; background: linear-gradient(200deg, rgb(255 176 84 / .32), rgb(196 98 32 / .14) 60%); mix-blend-mode: multiply; }
-[data-momento="noche"] .portada-mesa { filter: brightness(.52) saturate(1.35) contrast(1.08) sepia(.12); }
-[data-momento="noche"] .portada-escena::after { opacity: 1; background: radial-gradient(46% 38% at 62% 26%, rgb(255 186 96 / .62), rgb(255 150 60 / .16) 60%, transparent 100%); mix-blend-mode: soft-light; }
-[data-momento="noche"] .portada-bandeja > :not(.bdj-cosa), [data-momento="noche"] .portada-bandeja .bdj-cosa img { filter: brightness(.93) saturate(1.06); }
-[data-momento="noche"] .portada-cartel { background: radial-gradient(closest-side, rgb(255 236 204 / .6), rgb(255 236 204 / 0)); }
-/* el cartel de metacrilato de la mesa dice algo de verdad: hasta cuándo hay desayunos o a qué hora se cierra */
-.portada-cartel { position: absolute; z-index: 1; left: 80.3%; top: 7%; width: 14.8%; height: 21.4%; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em; text-align: center; color: var(--cacao); font-size: clamp(.8rem, 1.15vw, 1.05rem); line-height: 1.2; }
-.portada-cartel b { font: 500 2.3em/1 var(--f-tit); letter-spacing: -.02em; color: var(--menta-osc); text-wrap: balance; }
-.portada-cartel b:empty { display: none; }
-.portada-bandeja { position: absolute; z-index: 2; left: 27%; width: 63%; bottom: calc(100% - min(84vh, 740px) + 26px); }
-.portada-txt { position: relative; max-width: var(--ancho); width: 100%; margin: 0 auto; padding: 56px clamp(18px, 4vw, 40px); pointer-events: none; }
-.portada-txt > * { max-width: 29rem; pointer-events: auto; }
+.portada { position: relative; min-height: min(86vh, 760px); display: flex; align-items: center; overflow: hidden; isolation: isolate; }
+.portada-foto, .portada-foto img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.portada-foto img { object-fit: cover; object-position: 70% 50%; z-index: -2; }
+.portada::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(251, 247, 240, .97) 0%, rgba(251, 247, 240, .9) 34%, rgba(251, 247, 240, .35) 58%, rgba(251, 247, 240, 0) 76%); }
+.portada-txt { position: relative; max-width: var(--ancho); width: 100%; margin: 0 auto; padding: 72px clamp(18px, 4vw, 40px) 64px; }
+.portada-txt > * { max-width: 34rem; }
 .portada h1 { font-size: clamp(2.3rem, 1.5rem + 3.6vw, 4.2rem); line-height: 1.02; letter-spacing: -.02em; }
 .lema { display: block; font-style: italic; color: var(--menta); font-weight: 400; }
 .entradilla { font-size: clamp(1.02rem, .95rem + .3vw, 1.18rem); color: var(--texto); margin: 1.1rem 0 1.6rem; }
@@ -110,15 +98,6 @@ h1, h2, h3, h4 { font-family: var(--f-tit); color: var(--cacao); font-weight: 50
 .humea .bdj-vapor { display: block; }
 .humea .bdj-vapor i { animation: vapor-sube 2.8s ease-in-out .5s 3; } .humea .bdj-vapor i + i { animation-delay: 1.5s; }
 @keyframes vapor-sube { 0% { opacity: 0; transform: translateY(26%) scaleX(.7) skewX(8deg); } 35% { opacity: .8; } 100% { opacity: 0; transform: translateY(-48%) scaleX(1.5) skewX(-10deg); } }
-/* en la portada cada cosa es un botón con su nombre y su precio */
-button.bdj-cosa { cursor: pointer; }
-button.bdj-cosa img { transition: transform .35s var(--curva); }
-button.bdj-cosa:focus-visible { outline-offset: 4px; border-radius: 16px; }
-.bdj-nombre { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 3; padding: 7px 13px; border-radius: 999px; background: var(--papel); color: var(--cacao); font: 600 .92rem/1.25 var(--f-txt); white-space: nowrap; box-shadow: 0 8px 20px -8px rgb(43 31 23 / .5); opacity: 0; transform: translate(-50%, 6px); transition: opacity .16s, transform .22s var(--curva); pointer-events: none; }
-.bdj-nombre b { margin-left: 8px; color: var(--menta-osc); font-variant-numeric: tabular-nums; }
-button.bdj-cosa:focus-visible .bdj-nombre { opacity: 1; transform: translate(-50%, 0); }
-@media (hover: hover) { button.bdj-cosa:hover { z-index: 2000 !important; } button.bdj-cosa:hover img { transform: translateY(-4%) rotate(-1.5deg); } button.bdj-cosa:hover .bdj-nombre { opacity: 1; transform: translate(-50%, 0); } }
-
 /* ---------------------------------------------------------------- cómo funciona */
 .como { padding: clamp(56px, 8vw, 96px) 0; }
 .como-rejilla { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
@@ -426,12 +405,9 @@ button.bdj-cosa:focus-visible .bdj-nombre { opacity: 1; transform: translate(-50
   .btn-pedido-txt, .pil-largo { display: none; }
   .btn-pedido { padding: 0 12px; }
   .portada { min-height: auto; flex-direction: column; align-items: stretch; }
-  .portada-escena { position: relative; right: auto; width: 100%; aspect-ratio: auto; height: var(--alto-portada); overflow: hidden; }
-  .portada-mesa { inset: auto 0 auto auto; top: 0; width: 128%; max-width: none; height: auto; }
-  .portada-escena::before { background: linear-gradient(180deg, rgb(251 247 240 / 0) 72%, var(--crema) 100%); }
-  .portada-cartel { left: 74%; top: 8vw; width: 20%; height: 20vw; font-size: .75rem; line-height: 1.15; gap: .15em; }
-  .portada-cartel b { font-size: 1.35rem; }
-  .portada-bandeja { left: 3%; width: 84%; bottom: 14px; }
+  .portada-foto { position: relative; display: block; height: var(--alto-portada); }
+  .portada-foto img { position: absolute; object-position: 50% 62%; }
+  .portada::before { inset: auto 0 0 0; top: 0; height: var(--alto-portada); background: linear-gradient(180deg, rgba(251, 247, 240, 0) 55%, rgba(251, 247, 240, 1) 100%); z-index: 0; }
   .portada-txt { padding: 6px 18px 44px; margin-top: 0; }
   .portada h1 { font-size: clamp(2rem, 1.4rem + 4vw, 2.6rem); }
   .entradilla { margin: .8rem 0 1.2rem; }
@@ -460,6 +436,7 @@ button.bdj-cosa:focus-visible .bdj-nombre { opacity: 1; transform: translate(-50
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .portada { min-height: 100svh; }
+  .portada-foto { height: 100%; }
   .hoja-in { max-height: 96dvh; }
 }
 @media (max-width: 720px), (pointer: coarse) {
@@ -535,10 +512,11 @@ body.con-barra:has(.aviso-flotante.movimiento:not([hidden])) #barraBtn { padding
 .boton-face { background: #1466D6; color: #fff; box-shadow: 0 8px 20px -10px rgba(24, 119, 242, .8); }
 .boton-face:hover { background: #0F55B8; }
 
-/* portada: el texto sube una vez */
-.fx .portada-txt > * { animation: texto-sube .7s var(--curva) both; }
-.fx .portada-txt > :nth-child(2) { animation-delay: .08s; } .fx .portada-txt > :nth-child(3) { animation-delay: .16s; }
-@keyframes texto-sube { from { opacity: 0; transform: translateY(16px); } }
+/* portada: vídeo que entra fundido sobre la foto, y el texto que sube */
+.portada-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; z-index: -2; pointer-events: none; background: transparent; }
+.fx .portada-txt > * { animation: texto-sube .9s var(--curva) both; }
+.fx .portada-txt > :nth-child(2) { animation-delay: .1s; } .fx .portada-txt > :nth-child(3) { animation-delay: .22s; } .fx .portada-txt > :nth-child(4) { animation-delay: .34s; }
+@keyframes texto-sube { from { opacity: 0; transform: translateY(22px); } }
 
 /* vapor sobre la tetera */
 .plato-abre { position: relative; }
@@ -561,11 +539,13 @@ canvas.vapor.listo { opacity: .95; }
 .vuela { position: fixed; z-index: 90; border-radius: 50%; object-fit: cover; background: var(--menta); box-shadow: 0 10px 24px rgba(43, 31, 23, .35); pointer-events: none; border: 2px solid #fff; }
 
 @media (max-width: 720px) {
+  .portada-video { position: absolute; inset: 0 0 auto 0; height: var(--alto-portada); object-position: 50% 62%; }
   .atajo { width: 46px; height: 46px; }
   .flotantes { gap: 8px; right: 14px; }
   .bloque-ico { width: 50px; height: 50px; }
   .alerg-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (prefers-reduced-motion: reduce) { .portada-video { display: none; } }
 
 /* ================================================================ v3: fotos */
 .visita-foto-fig { margin: 0; position: relative; }
@@ -609,8 +589,8 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
   .franja-corta { display: inline; }
   .demo-franja { font-size: .78rem; }
   .demo-franja p { padding: 6px 12px; }
-  .portada { --alto-portada: clamp(230px, 38svh, 380px); }
-  .con-mesa .portada { --alto-portada: clamp(200px, 32svh, 300px); }
+  .portada { --alto-portada: clamp(184px, 36svh, 380px); }
+  .con-mesa .portada { --alto-portada: clamp(162px, 30svh, 280px); }
   .con-mesa .portada .antetitulo, .con-mesa .portada-botones .boton-sec { display: none; }
   .con-mesa .portada h1 { font-size: clamp(1.7rem, 1.2rem + 3.4vw, 2.1rem); }
   .con-mesa .entradilla { font-size: .98rem; margin: .5rem 0 1rem; }
@@ -668,6 +648,38 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
   .opciones-chat button, .opciones-chat a { padding-block: 6px; }
   #dOpi, #dOpi2, .pie a { min-height: 44px; display: inline-flex; align-items: center; }
 }
+/* tableta y móvil apaisado: el texto se queda en la parte clara de la foto, sin pisar la tarta */
+@media (min-width: 721px) and (max-width: 1000px) {
+  .portada-txt > * { max-width: 21rem; }
+  .portada h1 { font-size: clamp(2.1rem, 5vw, 2.9rem); }
+  .portada::before { background: linear-gradient(90deg, rgba(251, 247, 240, .98) 0%, rgba(251, 247, 240, .94) 38%, rgba(251, 247, 240, .5) 56%, rgba(251, 247, 240, 0) 72%); }
+  .portada-foto img, .portada-video { object-position: 78% 50%; }
+}
+@media (min-width: 560px) and (max-height: 500px) and (orientation: landscape) {
+  .portada { min-height: 0; }
+  .portada-txt { padding-block: 26px 30px; }
+  .portada h1 { font-size: 2.1rem; }
+  .entradilla { margin: .6rem 0 1rem; font-size: 1rem; }
+}
+/* móvil pequeño apaisado: la foto va al lado del texto, no detrás */
+@media (min-width: 480px) and (max-width: 720px) and (max-height: 500px) and (orientation: landscape) {
+  .portada-foto, .portada-video { position: absolute; inset: 0 0 0 auto; width: 48%; height: 100%; }
+  .portada-foto img, .portada-video { object-position: 50% 58%; }
+  .portada::before { inset: 0 0 0 auto; width: 48%; height: 100%; background: linear-gradient(90deg, rgba(251, 247, 240, 1), rgba(251, 247, 240, 0) 40%); }
+  .portada-txt { width: 58%; margin: 0; }
+  .portada h1 { font-size: 1.9rem; }
+}
+/* en los móviles estrechos la frase de la mesa se parte en dos líneas en vez de cortarse */
+@media (max-width: 379px) {
+  .mesa-barra p { display: flex; align-items: center; gap: 8px; white-space: normal; font-size: .88rem; line-height: 1.25; }
+  .mesa-barra .mesa-num { flex: none; }
+  .mesa-barra .mesa-txt { text-wrap: balance; }
+}
+/* en los más bajos, menos foto para que el botón de la carta quede a la vista */
+@media (max-width: 720px) and (max-height: 600px) {
+  .portada { --alto-portada: 150px; }
+  .con-mesa .portada { --alto-portada: 118px; }
+}
 @media (max-width: 369px) {
   .cab-in { gap: 6px; padding-inline: 10px; }
   .pildora { font-size: .78rem; }
@@ -721,6 +733,8 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
 
 
 /* mesa sin elegir al enviar */
+.campo-grupo { scroll-margin-top: 12px; }
+.pagos.falta .pago { border-color: var(--rojo); }
 #mesaSelect[aria-invalid="true"] { border-color: var(--rojo); box-shadow: 0 0 0 3px rgba(163, 48, 27, .15); }
 
 /* ================================================================ «Mi pedido» (v2)
@@ -740,6 +754,13 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
 .barra-bandeja { flex: none; width: 92px; margin: -30px 2px 0 -10px; align-self: flex-end; margin-bottom: 7px; }
 .barra-bandeja::before { display: none; }
 .barra-pedido #barraTxt { flex: 1; text-align: left; }
+#barraTotal { white-space: nowrap; }
+@media (max-width: 379px) {
+  .barra-pedido button { gap: 8px; padding: 0 16px; }
+  .barra-bandeja { width: 72px; margin-left: -8px; margin-right: 0; }
+  .barra-pedido #barraTxt { font-size: .92rem; white-space: nowrap; }
+  #barraTotal { font-size: .96rem; }
+}
 
 /* líneas */
 .lineas { list-style: none; margin: 4px 0 0; padding: 0; }

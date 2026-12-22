@@ -1,14 +1,32 @@
-/* MentaCanela · efectos de la página: vapor sobre el té (WebGL,
+/* MentaCanela · efectos de la página: vídeo de la portada, vapor sobre el té (WebGL,
    el mismo humo de la web de Kebab San Roque en modo «vapor»), apariciones al bajar y el producto que vuela al pedido.
-   Todo es decoración: sin JavaScript la página se ve entera y quieta. Con «reducir movimiento» no se mueve nada. Nada de esto toca la carta ni el pedido. */
+   Todo es decoración: sin JavaScript la página se ve entera y quieta. Con «reducir movimiento» no se mueve nada, y con
+   ahorro de datos no se descarga el vídeo. Nada de esto toca la carta ni el pedido. */
 (() => {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');
   const movil = matchMedia('(max-width: 720px)');
+  const conn = navigator.connection || {};
+  const ahorro = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
   const raiz = document.documentElement;
   raiz.classList.add('fx');
+
+  /* ------------------------------------------------------------------ vídeo de la portada */
+  // Bucle de 4 s hecho desde los clips de Dreamina (Vídeos/montaje/bucle.py). La foto de debajo es su primer fotograma, así
+  // que cuando el vídeo arranca no hay salto: se pide en cuanto se puede, sin fundidos. Fuera de la portada o con la pestaña
+  // oculta se para. Con «reducir movimiento» o ahorro de datos se queda la foto (que es el mismo fotograma).
+  const vid = $('#portadaVideo');
+  if (vid && !quieto.matches && !ahorro) {
+    let visible = true;
+    vid.src = movil.matches ? vid.dataset.movil : vid.dataset.ordenador;
+    const juega = () => { if (document.hidden || !visible) { vid.pause(); return; } const p = vid.play(); if (p && p.catch) p.catch(() => {}); };
+    vid.addEventListener('canplay', juega);
+    vid.addEventListener('error', () => vid.remove());
+    if ('IntersectionObserver' in window) new IntersectionObserver(([x]) => { visible = x.isIntersecting; juega(); }).observe(vid.parentElement);
+    document.addEventListener('visibilitychange', juega);
+  } else if (vid) vid.remove();
 
   /* ------------------------------------------------------------------ atajos flotantes que se apartan */
   // En «Visítanos» y en el pie ya hay botones de Maps y Facebook; en el móvil, además, tapaban el texto de la portada y el

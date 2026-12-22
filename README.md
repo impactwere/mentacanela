@@ -35,12 +35,11 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
 - `plantillas.js` (HTML de la carta, el mismo en `construir.py` y en vivo), `web.js` (página), `asistente.js` (chat sin IA externa),
   `estilos.css`.
 - `bandeja.js` + `recortes.js` + `img/bandeja/*.webp`: **la bandeja**. Coloca solos los productos exactos del pedido (recortados, a su
-  tamaño aproximado, lo alto detrás) sobre una bandeja de haya en perspectiva. Se usa en la portada (cambia por la mañana, la tarde y la
-  noche: `MOMENTOS` en `web.js`; todo lo que enseña son productos de la carta y se pulsan), en «Mi pedido», en pequeño en la barra de
-  abajo y en la confirmación, donde llega a la mesa con su número y sale el tique. Es un dibujo: la lista accesible va en texto.
+  tamaño aproximado, lo alto detrás) sobre una bandeja de haya en perspectiva. Se usa en «Mi pedido», en pequeño en la barra de abajo
+  y en la confirmación, donde llega a la mesa con su número y sale el tique. Es un dibujo: la lista accesible va en texto.
 - Producto nuevo con foto: `python herramientas/recortes.py` recorta su foto y actualiza `recortes.js` (sin recorte se ve la foto en
   redondo). Los platos que el recorte automático se come se marcan en `PLATOS`, dentro de ese programa.
-- `efectos.js`: decoración que no toca la carta ni el pedido: botones flotantes que se apartan, vapor WebGL sobre la tetera del té
+- `efectos.js`: decoración que no toca la carta ni el pedido: vídeo de la portada (se para fuera de la vista), botones flotantes que se apartan, vapor WebGL sobre la tetera del té
   (el humo de la web de Kebab San Roque en modo «vapor»), títulos que aparecen al bajar y el producto recortado que vuela a la bandeja
   pequeña (evento `mc:anadido` de `web.js`). Con «reducir movimiento» no se mueve nada.
 - Los 84 productos de la carta inicial tienen una foto diferente y una tarjeta propia. Las fotos son orientativas,
@@ -49,10 +48,11 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
   cuadrada con `bash ../Imágenes/gpt/convertir.sh` y ejecuta `python construir.py --panel`.
   Comprueba que cada tarjeta y su foto están en la carta con `node pruebas/fotos.mjs`.
   Si se añade desde el panel un producto sin foto, seguirá disponible como fila de texto.
-- Portada: `img/portada-mesa.webp` (la mesa), `img/bandeja-madera.webp` (la bandeja, transparente) e `img/mesa.webp` (la misma mesa en
-  la confirmación), hechas con GPT; originales en `Proyectos/MentaCanela/Imágenes/gpt/bandeja-perspectiva/`. El vídeo y las fotos de la
-  portada anterior (`img/portada*`) y la bandeja vista desde arriba (`img/bandeja.webp`, `img/plato.webp`) ya no se usan y no se publican
-  (`_config.yml`); siguen en el repositorio por si se quiere volver.
+- Portada: `img/portada-inicio.webp` + `img/portada.mp4` (ordenador) e `img/portada-movil-inicio.webp` + `img/portada-movil.mp4` (móvil). La
+  foto es el primer fotograma del vídeo (Dreamina; montaje en `Vídeos/montaje/bucle.py`). `img/portada.webp` es la imagen al compartir.
+- Bandeja: `img/bandeja-madera.webp` (transparente) e `img/mesa.webp` (la mesa de la confirmación), hechas con GPT; originales en
+  `Proyectos/MentaCanela/Imágenes/gpt/bandeja-perspectiva/`. La bandeja vista desde arriba (`img/bandeja.webp`, `img/plato.webp`) ya no se
+  usa ni se publica (`_config.yml`).
 - Iconos (GPT): `img/iconos/sec-<parte>.webp` (cabecera de cada parte y saltos) y `img/iconos/al-<alérgeno>.webp` (los 14 del
   reglamento). Se recortan de la hoja con `python ../Imágenes/gpt/recortar_iconos.py <carpeta>`.
 - Alérgenos: un producto los enseña como iconos **solo si el local los marca** en el panel (campo `alergenos`); si no, la web

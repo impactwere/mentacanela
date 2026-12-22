@@ -19,8 +19,8 @@
 <link rel="stylesheet" href="fuentes-web/letras-deb5e155ec.css">
 <link rel="stylesheet" href="estilos.css">
 <script src="mesa-pronto.js"></script>
-<link rel="preload" as="image" href="img/portada-mesa.webp">
-<link rel="preload" as="image" href="img/bandeja-madera.webp">
+<link rel="preload" as="image" href="img/portada-inicio.webp" media="(min-width: 721px)">
+<link rel="preload" as="image" href="img/portada-movil-inicio.webp" media="(max-width: 720px)">
 <!--JSONLD--><!--/JSONLD-->
 </head>
 <body>
@@ -58,14 +58,14 @@
 
 <main id="principal">
   <section class="portada" id="inicio" aria-labelledby="titular">
-    <div class="portada-escena">
-      <img class="portada-mesa" src="img/portada-mesa.webp" alt="" width="1536" height="1536" fetchpriority="high" decoding="async">
-      <p class="portada-cartel" id="portadaCartel"><span>Desayunos hasta</span><b>12:30</b></p>
-      <div class="portada-bandeja" id="portadaBandeja" role="group" aria-label="Para este momento del día"><img class="bdj-madera" src="img/bandeja-madera.webp" alt="" width="1200" height="580" decoding="async"></div>
-    </div>
+    <picture class="portada-foto">
+      <source media="(max-width: 720px)" srcset="img/portada-movil-inicio.webp" width="704" height="1248">
+      <img src="img/portada-inicio.webp" alt="Mesa de MentaCanela con una tetera de té con menta y porciones de tarta Red Velvet y de zanahoria" width="1248" height="704" fetchpriority="high" decoding="async">
+    </picture>
+    <video class="portada-video" id="portadaVideo" muted playsinline loop autoplay preload="auto" aria-hidden="true" tabindex="-1" data-ordenador="img/portada.mp4" data-movil="img/portada-movil.mp4"></video>
     <div class="portada-txt">
-      <h1 id="titular"><span class="lema">Time for you.</span> <span id="titularPregunta">¿Un café y algo dulce?</span></h1>
-      <p class="entradilla" id="portadaTexto">Acompáñalo con una porción de tarta casera. Servimos desayunos hasta las 12:30.</p>
+      <h1 id="titular"><span class="lema">Time for you.</span> ¿Un café y algo dulce?</h1>
+      <p class="entradilla">Acompáñalo con una porción de tarta casera. Servimos desayunos hasta las 12:30.</p>
       <div class="portada-botones">
         <a class="boton boton-principal" href="#carta">Ver la carta<span class="solo-mesa"> y pedir</span></a>
         <a class="boton boton-sec" href="#visita">Cómo llegar</a>

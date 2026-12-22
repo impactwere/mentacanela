@@ -289,7 +289,7 @@
       if (fs) {
         const gr = MC.grupo(F, fs.dataset.grupo);
         const e = document.createElement('p'); e.className = 'grupo-error'; e.setAttribute('role', 'alert');
-        e.textContent = gr.tipo === 'uno' ? `Elige una opción de ${gr.nombre.toLowerCase()} para seguir.` : `Elige al menos ${gr.min} para seguir.`;
+        e.textContent = gr.tipo === 'uno' ? /^¿/.test(gr.nombre) ? 'Elige una opción para seguir.' : `Elige una opción de ${gr.nombre.toLowerCase()} para seguir.` : `Elige al menos ${gr.min} para seguir.`;
         fs.classList.add('falta'); fs.append(e);
         fs.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         const i = $('input', fs); if (i) i.focus({ preventScroll: true });
@@ -396,6 +396,7 @@
   $('#barraBtn').addEventListener('click', abrePedido);
   $('#irCarta').addEventListener('click', () => { dlgPedido.close(); $('#carta').scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth' }); });
   dlgPedido.addEventListener('click', (e) => { if (e.target === dlgPedido) dlgPedido.close('cancelar'); });
+  $('#pagos').addEventListener('change', () => { $('#pagos').classList.remove('falta'); const e = $('#pedidoError'); if (e.textContent === 'Elige cómo vas a pagar') e.hidden = true; });
   let enviando = false;
   let intento = null; // mismo id y código al reintentar el mismo pedido (si el primero llegó y se perdió la respuesta, el panel no lo duplica)
   $('#mesaSelect').addEventListener('change', () => { $('#mesaSelect').removeAttribute('aria-invalid'); const e = $('#pedidoError'); if (e.textContent === 'Elige tu mesa') e.hidden = true; });
@@ -412,6 +413,8 @@
       err.textContent = r.errores[0]; err.hidden = false;
       // sin mesa no se puede llevar el pedido: se señala el desplegable y se lleva el foco allí
       if (!mesaElegida && !$('#mesaElegir').hidden) { const s = $('#mesaSelect'); s.setAttribute('aria-invalid', 'true'); s.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); s.focus({ preventScroll: true }); }
+      // sin forma de pago: en el móvil las opciones quedaban debajo, fuera de la vista; se llevan arriba (con su pregunta) y se marcan
+      else if (!pago && carro.length) { const c = $('#pagos'); c.classList.add('falta'); c.closest('fieldset').scrollIntoView({ block: 'start', behavior: reducido() ? 'auto' : 'smooth' }); $('input', c).focus({ preventScroll: true }); }
       return;
     }
     if (pago === 'movil' && !pagoDemo) {
@@ -542,36 +545,15 @@
 
   async function carga() {
     const parche = await enlace.cargarCarta();
-    if (parche) { const C = enlace.modo === 'supabase' ? parche : MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); pintaPortada(); } }
+    if (parche) { const C = enlace.modo === 'supabase' ? parche : MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); } }
   }
-  enlace.alCambiarCarta((parche) => { const C = MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); pintaPortada(); } });
+  enlace.alCambiarCarta((parche) => { const C = MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); } });
 
-  // ---------------------------------------------------------------- portada: la bandeja de cada momento del día
-  // Por la mañana, desayuno; por la tarde, café y dulce; por la noche, algo de picar. Son productos de la carta: se pulsan y se piden.
-  const MOMENTOS = {
-    manana: { pregunta: '¿Un café y una tostada?', texto: `Los desayunos se sirven hasta las ${F0.desayunosHasta || '12:30'}. Después sigue habiendo tartas, tortitas y batidos.`, cosas: ['d-tostada-jamon', 'd-zumo', 'cookie'], otras: ['capuchino', 'croissant-dulce'] },
-    tarde: { pregunta: '¿Un café y algo dulce?', texto: `Acompáñalo con una porción de tarta casera. Servimos desayunos hasta las ${F0.desayunosHasta || '12:30'}.`, cosas: ['te', 'red-velvet', 'tarta-zanahoria', 'capuchino'], otras: ['brownie'] },
-    noche: { pregunta: '¿Un vino y algo de picar?', texto: 'Una tabla de quesos, unos nachos con salsas o unos mejillones para compartir.', cosas: ['ribera', 'quesos', 'copa-mahou', 'nachos'], otras: ['humus'] },
-  };
-  let momento = '', portadaB = null;
-  function pintaPortada() {
-    const caja = $('#portadaBandeja'), min = MC.ahora().min;
-    const m = min < 12.5 * 60 && min >= 5 * 60 ? 'manana' : min >= 20 * 60 || min < 5 * 60 ? 'noche' : 'tarde', M = MOMENTOS[m];
-    const e = MC.estado(F), cartel = $('#portadaCartel');
-    const [ct, cb] = !e.abierto ? ['Abrimos', e.abre || ''] : m === 'manana' && MC.aMin(F.desayunosHasta || '12:30') > min ? ['Desayunos hasta', F.desayunosHasta || '12:30'] : ['Abierto hasta', e.hasta];
-    cartel.firstElementChild.textContent = ct; cartel.lastElementChild.textContent = cb;
-    if (!caja || !window.MCBandeja) return;
-    const clave = `${m}|${[...M.cosas, ...M.otras].map((id) => { const p = MC.plato(F, id); return p && !p.agotado ? 1 : 0; }).join('')}`;
-    if (clave === momento) return; momento = clave;
-    $('#inicio').dataset.momento = m; $('#titularPregunta').textContent = M.pregunta; $('#portadaTexto').textContent = M.texto;
-    const lista = [...M.cosas, ...M.otras].map((id) => MC.plato(F, id)).filter((p) => p && p.foto && !p.agotado && !MC.fueraDeHora(p)).slice(0, M.cosas.length);
-    portadaB = portadaB || MCBandeja.crea(caja, { max: 4, cabeza: 0.2, boton: true, zona: $('#inicio') });
-    portadaB.pon(lista.map((p) => ({ k: p.id, id: p.id, foto: p.foto, cant: 1, nombre: p.corto || p.nombre, precio: `${(p.grupos || []).length ? 'desde ' : ''}${MC.euros(MC.desde ? MC.desde(F, p) : p.precio)}` })), { retardo: 350, paso: 170 });
-  }
-
-  datos(); pintaPortada(); setInterval(pintaPortada, 60000); pintaMesa(); pintaContador(); pintaMas(); observaSaltos(); pintaHorario(); filtra();
+  datos(); pintaMesa(); pintaContador(); pintaMas(); observaSaltos(); pintaHorario(); filtra();
   setInterval(pintaHorario, 60000);
   carga().finally(abreDesdeHash);
+  // la madera de la bandeja se pide cuando la página ya está quieta: así, al añadir lo primero, no aparece tarde
+  addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => { new Image().src = 'img/bandeja-madera.webp'; }), { once: true });
 
   // para el asistente y las pruebas
   window.MCWeb = { anadir, anadeLinea, quitaUno, fijaLinea, abreFicha, abrePedido, abreConfirmacion, ultimo: () => ultimo, F: () => F, carro: () => carro, mesa: () => mesa, enlace, totalCarro, cuantos };

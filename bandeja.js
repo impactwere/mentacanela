@@ -1,6 +1,6 @@
 /* MentaCanela · la bandeja. Una bandeja de haya en perspectiva con los productos exactos del pedido: cada foto va recortada
    (img/bandeja/<foto>.webp, hechas con herramientas/recortes.py), a su tamaño aproximado, apoyada en su sitio y con su sombra.
-   La usan la portada, «Mi pedido», la barra de abajo (en pequeño) y la confirmación, donde llega a la mesa.
+   La usan «Mi pedido», la barra de abajo (en pequeño) y la confirmación, donde llega a la mesa.
    Es un dibujo del pedido: la lista accesible está siempre en texto. Sin colocar nada a mano: se reparten solos sin pisarse. */
 window.MCBandeja = (() => {
   'use strict';
@@ -63,7 +63,7 @@ window.MCBandeja = (() => {
     return hondo;
   }
 
-  /** crea(caja, { max, cabeza, boton, sinMadera }) → { pon(lineas, { retardo }), elementos }. Cada línea: { k, foto, cant, id, nombre, precio }. */
+  /** crea(caja, { max, cabeza, mini, zona }) → { pon(lineas, { retardo }), elementos }. Cada línea: { k, foto, cant }. */
   function crea(caja, op = {}) {
     const max = op.max || 9, cabeza = op.cabeza == null ? 0.2 : op.cabeza, total = ALTO + cabeza;
     caja.classList.add('bdj'); caja.style.aspectRatio = `1 / ${total.toFixed(4)}`;
@@ -98,15 +98,13 @@ window.MCBandeja = (() => {
     /* un hilo de vapor sobre lo caliente, unos segundos */
     function humo(c, retardo) { if (CALIENTES.test(c.foto) && !op.mini) { c.el.classList.add('humea'); setTimeout(() => c.el.classList.remove('humea'), retardo + 9000); } }
     function nace(c) {
-      const el = document.createElement(op.boton ? 'button' : 'span'); el.className = 'bdj-cosa';
-      if (op.boton) { el.type = 'button'; el.dataset.abre = c.id; el.setAttribute('aria-label', `${c.nombre}, ${c.precio}. Ver`); }
+      const el = document.createElement('span'); el.className = 'bdj-cosa';
       const so = document.createElement('i'); so.className = 'bdj-sombra';
       const im = new Image(); im.alt = ''; im.decoding = 'async'; im.draggable = false;
       if (R[c.foto]) { im.src = `img/bandeja/${encodeURIComponent(c.foto)}.webp`; im.width = 360; im.height = Math.round(360 * c.m.a); }
       else { im.src = `img/fotos/${encodeURIComponent(c.foto)}.webp`; im.width = im.height = 360; el.classList.add('redonda'); }   // producto nuevo del panel, aún sin recortar
       const va = document.createElement('i'); va.className = 'bdj-vapor'; va.append(document.createElement('i'), document.createElement('i'));
       el.append(so, im, va);
-      if (op.boton) { const n = document.createElement('span'); n.className = 'bdj-nombre'; n.textContent = c.nombre; const b = document.createElement('b'); b.textContent = c.precio; n.append(b); el.append(n); }
       caja.append(el); return el;
     }
     function pon(lineas, { retardo = 0, paso = 90 } = {}) {
@@ -125,7 +123,7 @@ window.MCBandeja = (() => {
       const nuevas = [];
       for (const q of quiero) {
         let c = vivas.get(q.k0);
-        if (!c) { c = { k0: q.k0, foto: q.l.foto, id: q.l.id, nombre: q.l.nombre, precio: q.l.precio, m: medida(q.l.foto), x: null, z: null }; vivas.set(q.k0, c); c.el = nace(c); nuevas.push(c); }
+        if (!c) { c = { k0: q.k0, foto: q.l.foto, m: medida(q.l.foto), x: null, z: null }; vivas.set(q.k0, c); c.el = nace(c); nuevas.push(c); }
         let b = c.el.querySelector('.bdj-x');
         if (q.cuantas) { if (!b) { b = document.createElement('b'); b.className = 'bdj-x'; c.el.append(b); } b.textContent = `×${q.cuantas}`; } else if (b) b.remove();
       }
