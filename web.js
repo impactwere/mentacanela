@@ -109,6 +109,7 @@
     $('#btnPedido').setAttribute('aria-label', n ? `Ver mi pedido: ${n} ${n === 1 ? 'cosa' : 'cosas'}` : 'Ver mi pedido');
     const barra = $('#barraPedido'); barra.hidden = !n;
     document.body.classList.toggle('con-barra', !!n);
+    pintaChica(document.body.classList.contains('volando') ? 420 : 0);
     if (n) { $('#barraTxt').textContent = mesa ? `Ver mi pedido · ${n}` : `Ver mi pedido · ${n} · falta tu mesa`; const bt = $('#barraTotal'), nt = MC.euros(totalCarro()); if (bt.textContent !== nt) { bt.textContent = nt; bt.classList.remove('cifra'); void bt.offsetWidth; bt.classList.add('cifra'); } }
   }
   // el «+» de cada producto enseña cuántos llevas y aparece un «−» para quitar uno
@@ -166,7 +167,7 @@
     if (!r.ok) { if (!callado) aviso(r.error); return false; }
     const k = claveLinea(l); const ya = carro.find((x) => claveLinea(x) === k);
     if (ya) ya.cant = Math.min(20, ya.cant + l.cant); else carro.push({ id: l.id, cant: l.cant, sel: l.sel || {}, nota: l.nota || '' });
-    guardaCarro();
+    document.body.classList.toggle('volando', !!origenAnadir && !reducido()); guardaCarro(); document.body.classList.remove('volando');
     const b = $('#btnPedido'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
     if (!callado) aviso(`Añadido: ${l.cant > 1 ? `${l.cant} × ` : ''}${r.linea.nombre}`);
     document.dispatchEvent(new CustomEvent('mc:anadido', { detail: { id: l.id, foto: MC.fotoSel(MC.plato(F, l.id), l.sel), origen: origenAnadir } }));
@@ -319,51 +320,20 @@
     const o = document.createElement('option'); o.value = 'barra'; o.textContent = 'Estoy en la barra'; s.append(o);
     s.value = val;
   }
-  // La bandeja: cada línea del pedido es un plato sobre una bandeja de madera; si llevas varios, se apilan y lo dice («×2»).
-  // Los platos se conservan entre repintados para que se deslicen a su nuevo sitio; lo nuevo cae, lo que se quita se levanta.
-  const SITIOS = [ // centro (x, y en %) y diámetro (en % del alto de la bandeja), colocados a mano para que no parezca una rejilla
-    [], [[50, 50, 92]], [[30, 52, 84], [70, 48, 84]], [[17, 55, 72], [50, 44, 72], [83, 55, 72]],
-    [[20, 30, 62], [55, 25, 62], [37, 75, 62], [74, 70, 62]], [[13, 30, 56], [45, 24, 56], [79, 31, 56], [28, 75, 56], [63, 74, 56]],
-    [[12, 29, 54], [44, 23, 54], [77, 29, 54], [21, 75, 54], [53, 77, 54], [86, 72, 54]],
-  ];
-  const platosB = new Map(); // clave de línea → elemento
-  const giro = (t) => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) | 0; return ((h >>> 0) % 1000) / 1000; };
+  // La bandeja (bandeja.js): los productos exactos del pedido, recortados, apoyados en una bandeja de madera.
+  const enBandeja = () => carro.map((l) => ({ l, p: MC.plato(F, l.id) })).filter((x) => x.p && x.p.foto)
+    .map(({ l, p }) => ({ k: claveLinea(l), id: l.id, foto: MC.fotoSel(p, l.sel), cant: l.cant }));
+  let grande = null, chica = null;
   function pintaBandeja() {
-    const b = $('#bandeja'), cont = $('#bandejaPlatos'); if (!b || !cont) return;
-    const lineas = carro.map((l) => ({ l, p: MC.plato(F, l.id), k: claveLinea(l) })).filter((x) => x.p && x.p.foto);
-    b.hidden = !lineas.length;
-    const MAX = 6, ver = lineas.length > MAX ? lineas.slice(0, MAX - 1) : lineas, resto = lineas.length - ver.length;
-    const sitios = SITIOS[ver.length + (resto ? 1 : 0)] || [];
-    const vivos = new Set();
-    ver.forEach((x, i) => {
-      vivos.add(x.k);
-      let el = platosB.get(x.k); const nuevo = !el;
-      if (nuevo) {
-        el = document.createElement('span'); el.className = 'plato-b';
-        el.innerHTML = '<span class="pila pila-2"></span><span class="pila pila-1"></span><span class="ceramica"><span class="comida"><img alt="" width="160" height="160" decoding="async"></span></span><b class="plato-x"></b>';
-        el.querySelector('img').src = P.foto(MC.fotoSel(x.p, x.l.sel));
-        el.style.setProperty('--r', `${(giro(x.k) - 0.5) * 24}deg`);
-        platosB.set(x.k, el); cont.append(el);
-        if (!reducido()) { el.classList.add('cae'); el.addEventListener('animationend', () => el.classList.remove('cae'), { once: true }); }
-      }
-      const [cx, cy, d] = sitios[i];
-      el.style.setProperty('--x', `${cx}%`); el.style.setProperty('--y', `${cy}%`); el.style.setProperty('--d', `${(d * 0.433).toFixed(1)}%`);
-      const antes = Number(el.dataset.cant || 0), cant = x.l.cant;
-      el.dataset.cant = String(cant); el.dataset.pila = String(Math.min(3, cant));
-      el.querySelector('.plato-x').textContent = cant > 1 ? `×${cant}` : '';
-      if (!nuevo && cant !== antes && !reducido()) { el.classList.remove('late'); void el.offsetWidth; el.classList.add('late'); }
-    });
-    for (const [k, el] of platosB) if (!vivos.has(k)) {
-      platosB.delete(k);
-      if (reducido() || b.hidden) el.remove(); else { el.classList.add('se-va'); setTimeout(() => el.remove(), 320); }
-    }
-    let mas = $('.bandeja-mas', cont);
-    if (resto) {
-      if (!mas) { mas = document.createElement('span'); mas.className = 'bandeja-mas'; cont.append(mas); }
-      const [cx, cy, d] = sitios[sitios.length - 1];
-      mas.style.setProperty('--x', `${cx}%`); mas.style.setProperty('--y', `${cy}%`); mas.style.setProperty('--d', `${(d * 0.433).toFixed(1)}%`);
-      mas.textContent = `+${resto}`;
-    } else if (mas) mas.remove();
+    const b = $('#bandeja'); if (!b || !window.MCBandeja) return;
+    const ls = enBandeja(); b.hidden = !ls.length;
+    grande = grande || MCBandeja.crea(b, { max: 9 });
+    grande.pon(ls, { retardo: grande.cosas.size ? 0 : 180 });
+  }
+  function pintaChica(retardo) { // la de la barra de abajo: se va llenando mientras eliges
+    const b = $('#barraBandeja'); if (!b || !window.MCBandeja) return;
+    chica = chica || MCBandeja.crea(b, { max: 6, mini: true, cabeza: 0.16 });
+    chica.pon(enBandeja(), { retardo });
   }
   const ICO_PAPELERA = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v5M13.5 10.5v5"/></svg>';
   /** Quita una línea con una pequeña salida (la fila se pliega) antes de repintar. */
@@ -457,7 +427,7 @@
       if (!intento || intento.firma !== firma) intento = { firma, id: MC.uuid(), codigo: MC.codigo() };
       const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo, id: intento.id, codigo: intento.codigo }));
       intento = null;
-      ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l) => ({ cant: l.cant, nombre: l.nombre, eleccion: l.eleccion, importe: l.importe, foto: MC.fotoSel(MC.plato(F, l.id), l.sel) })), ts: Date.now() };
+      ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l, i) => ({ k: `${l.id}-${i}`, id: l.id, cant: l.cant, nombre: l.nombre, eleccion: l.eleccion, importe: l.importe, foto: MC.fotoSel(MC.plato(F, l.id), l.sel) })), ts: Date.now() };
       carro = []; guardaCarro(); $('#pedidoNota').value = '';
       if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, sessionStorage); pintaMesa(); pintaContador(); }
       dlgPedido.close('ok');
@@ -506,8 +476,7 @@
     const ul = $('#okLineas'); ul.innerHTML = '';
     p.lineas.forEach((l, i) => {
       const li = document.createElement('li'); li.style.setProperty('--i', i);
-      if (l.foto) { const im = document.createElement('img'); im.src = P.foto(l.foto); im.alt = ''; im.width = 40; im.height = 40; im.decoding = 'async'; li.append(im); }
-      const tx = document.createElement('span'); tx.className = 'ok-l-tx'; tx.textContent = `${l.cant} × ${l.nombre}`;
+      const tx = document.createElement('span'); tx.className = 'ok-l-tx'; tx.textContent = `${l.cant}\u00a0${l.nombre}`;
       if (l.eleccion) { const e = document.createElement('small'); e.textContent = l.eleccion; tx.append(e); }
       const pr = document.createElement('span'); pr.className = 'ok-l-pr'; pr.textContent = l.importe != null ? MC.euros(l.importe) : '';
       li.append(tx, pr); ul.append(li);
@@ -517,7 +486,14 @@
     $('#okPago').textContent = p.pago === 'movil'
       ? `Pago simulado con ${METODOS[p.metodo] || 'el móvil'}: es una demostración, no se ha cobrado nada.`
       : p.mesa === 'barra' ? 'Pagas en efectivo en la barra al recogerlo.' : 'Pagas en efectivo al camarero cuando te lo traiga.';
+    $('#okCartel').textContent = p.mesa === 'barra' ? 'Barra' : String(p.mesa); $('#okCartelT').hidden = p.mesa === 'barra';
     if (!dlgOk.open) dlgOk.showModal();
+    // la bandeja llega a la mesa con lo que has pedido y, cuando se para, sale el tique
+    if (window.MCBandeja) {
+      const eb = $('#okBandeja'); eb.textContent = ''; const conFoto = p.lineas.filter((l) => l.foto); eb.hidden = !conFoto.length;
+      MCBandeja.crea(eb, { max: 9, quieta: true, zona: $('.ok-escena') }).pon(conFoto);
+    }
+    dlgOk.classList.remove('llega'); void dlgOk.offsetWidth; dlgOk.classList.add('llega');
     setTimeout(() => $('#okCuerpo').focus({ preventScroll: true }), 50);
   }
   $('#okMas').addEventListener('click', () => { dlgOk.close(); $('#carta').scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth' }); });
@@ -566,11 +542,34 @@
 
   async function carga() {
     const parche = await enlace.cargarCarta();
-    if (parche) { const C = enlace.modo === 'supabase' ? parche : MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); } }
+    if (parche) { const C = enlace.modo === 'supabase' ? parche : MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); pintaPortada(); } }
   }
-  enlace.alCambiarCarta((parche) => { const C = MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); } });
+  enlace.alCambiarCarta((parche) => { const C = MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); pintaPortada(); } });
 
-  datos(); pintaMesa(); pintaContador(); pintaMas(); observaSaltos(); pintaHorario(); filtra();
+  // ---------------------------------------------------------------- portada: la bandeja de cada momento del día
+  // Por la mañana, desayuno; por la tarde, café y dulce; por la noche, algo de picar. Son productos de la carta: se pulsan y se piden.
+  const MOMENTOS = {
+    manana: { pregunta: '¿Un café y una tostada?', texto: `Los desayunos se sirven hasta las ${F0.desayunosHasta || '12:30'}. Después sigue habiendo tartas, tortitas y batidos.`, cosas: ['d-tostada-jamon', 'd-zumo', 'cookie'], otras: ['capuchino', 'croissant-dulce'] },
+    tarde: { pregunta: '¿Un café y algo dulce?', texto: `Acompáñalo con una porción de tarta casera. Servimos desayunos hasta las ${F0.desayunosHasta || '12:30'}.`, cosas: ['te', 'red-velvet', 'tarta-zanahoria', 'capuchino'], otras: ['brownie'] },
+    noche: { pregunta: '¿Un vino y algo de picar?', texto: 'Una tabla de quesos, unos nachos con salsas o unos mejillones para compartir.', cosas: ['ribera', 'quesos', 'copa-mahou', 'nachos'], otras: ['humus'] },
+  };
+  let momento = '', portadaB = null;
+  function pintaPortada() {
+    const caja = $('#portadaBandeja'), min = MC.ahora().min;
+    const m = min < 12.5 * 60 && min >= 5 * 60 ? 'manana' : min >= 20 * 60 || min < 5 * 60 ? 'noche' : 'tarde', M = MOMENTOS[m];
+    const e = MC.estado(F), cartel = $('#portadaCartel');
+    const [ct, cb] = !e.abierto ? ['Abrimos', e.abre || ''] : m === 'manana' && MC.aMin(F.desayunosHasta || '12:30') > min ? ['Desayunos hasta', F.desayunosHasta || '12:30'] : ['Abierto hasta', e.hasta];
+    cartel.firstElementChild.textContent = ct; cartel.lastElementChild.textContent = cb;
+    if (!caja || !window.MCBandeja) return;
+    const clave = `${m}|${[...M.cosas, ...M.otras].map((id) => { const p = MC.plato(F, id); return p && !p.agotado ? 1 : 0; }).join('')}`;
+    if (clave === momento) return; momento = clave;
+    $('#inicio').dataset.momento = m; $('#titularPregunta').textContent = M.pregunta; $('#portadaTexto').textContent = M.texto;
+    const lista = [...M.cosas, ...M.otras].map((id) => MC.plato(F, id)).filter((p) => p && p.foto && !p.agotado && !MC.fueraDeHora(p)).slice(0, M.cosas.length);
+    portadaB = portadaB || MCBandeja.crea(caja, { max: 4, cabeza: 0.2, boton: true, zona: $('#inicio') });
+    portadaB.pon(lista.map((p) => ({ k: p.id, id: p.id, foto: p.foto, cant: 1, nombre: p.corto || p.nombre, precio: `${(p.grupos || []).length ? 'desde ' : ''}${MC.euros(MC.desde ? MC.desde(F, p) : p.precio)}` })), { retardo: 350, paso: 170 });
+  }
+
+  datos(); pintaPortada(); setInterval(pintaPortada, 60000); pintaMesa(); pintaContador(); pintaMas(); observaSaltos(); pintaHorario(); filtra();
   setInterval(pintaHorario, 60000);
   carga().finally(abreDesdeHash);
 

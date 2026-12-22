@@ -19,8 +19,8 @@
 <link rel="stylesheet" href="fuentes-web/letras-deb5e155ec.css">
 <link rel="stylesheet" href="estilos.css">
 <script src="mesa-pronto.js"></script>
-<link rel="preload" as="image" href="img/portada-inicio.webp" media="(min-width: 721px)">
-<link rel="preload" as="image" href="img/portada-movil-inicio.webp" media="(max-width: 720px)">
+<link rel="preload" as="image" href="img/portada-mesa.webp">
+<link rel="preload" as="image" href="img/bandeja-madera.webp">
 <!--JSONLD--><!--/JSONLD-->
 </head>
 <body>
@@ -58,14 +58,14 @@
 
 <main id="principal">
   <section class="portada" id="inicio" aria-labelledby="titular">
-    <picture class="portada-foto">
-      <source media="(max-width: 720px)" srcset="img/portada-movil-inicio.webp" width="704" height="1248">
-      <img src="img/portada-inicio.webp" alt="Mesa de MentaCanela con una tetera de té con menta y porciones de tarta Red Velvet y de zanahoria" width="1248" height="704" fetchpriority="high" decoding="async">
-    </picture>
-    <video class="portada-video" id="portadaVideo" muted playsinline loop autoplay preload="auto" aria-hidden="true" tabindex="-1" data-ordenador="img/portada.mp4" data-movil="img/portada-movil.mp4"></video>
+    <div class="portada-escena">
+      <img class="portada-mesa" src="img/portada-mesa.webp" alt="" width="1536" height="1536" fetchpriority="high" decoding="async">
+      <p class="portada-cartel" id="portadaCartel"><span>Desayunos hasta</span><b>12:30</b></p>
+      <div class="portada-bandeja" id="portadaBandeja" role="group" aria-label="Para este momento del día"><img class="bdj-madera" src="img/bandeja-madera.webp" alt="" width="1200" height="580" decoding="async"></div>
+    </div>
     <div class="portada-txt">
-      <h1 id="titular"><span class="lema">Time for you.</span> ¿Un café y algo dulce?</h1>
-      <p class="entradilla">Acompáñalo con una porción de tarta casera. Servimos desayunos hasta las 12:30.</p>
+      <h1 id="titular"><span class="lema">Time for you.</span> <span id="titularPregunta">¿Un café y algo dulce?</span></h1>
+      <p class="entradilla" id="portadaTexto">Acompáñalo con una porción de tarta casera. Servimos desayunos hasta las 12:30.</p>
       <div class="portada-botones">
         <a class="boton boton-principal" href="#carta">Ver la carta<span class="solo-mesa"> y pedir</span></a>
         <a class="boton boton-sec" href="#visita">Cómo llegar</a>
@@ -125,24 +125,11 @@
         <p class="estado" id="estado" data-abierto=""><i aria-hidden="true"></i><span>Horario</span></p>
         <table class="horario" aria-label="Horario de la semana"><!--HORARIO--><tbody><tr data-dia="0"><th scope="row">Lunes</th><td>Cerrado</td></tr><tr data-dia="1"><th scope="row">Martes</th><td>09:30–13:00 y 16:00–22:00</td></tr><tr data-dia="2"><th scope="row">Miércoles</th><td>09:30–13:00 y 16:00–22:00</td></tr><tr data-dia="3"><th scope="row">Jueves</th><td>09:30–13:00 y 17:00–23:00</td></tr><tr data-dia="4"><th scope="row">Viernes</th><td>09:30–13:00 y 17:00–23:00</td></tr><tr data-dia="5"><th scope="row">Sábado</th><td>09:00–13:00 y 17:00–00:00 (medianoche)</td></tr><tr data-dia="6"><th scope="row">Domingo</th><td>10:00–21:30</td></tr></tbody><!--/HORARIO--></table>
         <p class="nota-horario" id="notaHorario">Horario orientativo sacado de sus fichas públicas: confírmalo llamando antes de ir en festivos.</p>
-
-        <div class="resenas" id="resenas" aria-roledescription="carrusel" aria-labelledby="resenas-t">
-          <div class="resenas-cab">
-            <h3 id="resenas-t">Antes de pedir</h3>
-            <div class="resenas-flechas" hidden>
-              <button type="button" class="resenas-flecha" data-paso="-1" aria-label="Consejo anterior"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
-              <button type="button" class="resenas-flecha" data-paso="1" aria-label="Consejo siguiente"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
-            </div>
-          </div>
-          <ul class="resenas-lista" id="resenasLista" tabindex="0" aria-label="Consejos para pedir (desliza para ver más)"><!--RESENAS--><li class="resena" id="resena-0"><div><p>Abre Desayunos y mira qué incluye cada opción. Si te apetece cambiar algo, revisa las alternativas antes de añadirlo.</p></div><p class="resena-autor"><span class="resena-ini" aria-hidden="true">P</span><span><b>Para desayunar</b><small>MentaCanela</small></span></p></li><li class="resena" id="resena-1"><div><p>Si cada uno toma el café de una manera, añade las bebidas de una en una. Así podrás elegir las opciones de cada taza.</p></div><p class="resena-autor"><span class="resena-ini" aria-hidden="true">P</span><span><b>Para dos</b><small>MentaCanela</small></span></p></li><li class="resena" id="resena-2"><div><p>La tarta del día puede cambiar. Pregunta en barra qué hay hoy antes de elegir tu porción.</p></div><p class="resena-autor"><span class="resena-ini" aria-hidden="true">A</span><span><b>Algo dulce</b><small>MentaCanela</small></span></p></li><li class="resena" id="resena-3"><div><p>Antes de pedir, consulta la carta de alérgenos con el equipo del local. En esta demo utiliza solo datos de prueba.</p></div><p class="resena-autor"><span class="resena-ini" aria-hidden="true">A</span><span><b>Alergias</b><small>MentaCanela</small></span></p></li><!--/RESENAS--></ul>
-          <div class="resenas-puntos" id="resenasPuntos" hidden></div>
-          <p class="resenas-fuente"><a id="dOpi3" href="https://www.google.com/maps/search/?api=1&amp;query=MentaCanela%20Caf%C3%A9%20Bar%20Guadalajara" target="_blank" rel="noopener">Leer las opiniones en Google</a></p>
-        </div>
       </div>
       <div class="visita-tarjeta">
         <figure class="visita-foto-fig">
           <img class="visita-foto" src="img/ambiente.webp" alt="Ilustración de ambiente para la propuesta" width="960" height="640" loading="lazy" decoding="async">
-          <figcaption>Imagen de ambiente creada para la demo</figcaption>
+          <figcaption>Imagen creada con IA para la demo</figcaption>
         </figure>
         <dl class="datos">
           <div><dt>Dirección</dt><dd id="dDir"><!--DIRECCION-->Calle San Roque, 8 · 19002 Guadalajara<!--/DIRECCION--></dd></div>
@@ -159,18 +146,6 @@
         </div>
       </div>
     </div>
-
-    <div class="ancho galeria-local" aria-labelledby="galeria-t">
-      <h3 id="galeria-t">Una pausa con algo dulce</h3>
-      <ul class="galeria-lista" tabindex="0" aria-label="Imágenes orientativas de la carta (desliza para ver más)">
-        <li><img src="img/fotos/vitrina-tartas.webp" alt="Selección de tartas" width="720" height="720" loading="lazy" decoding="async"></li>
-        <li><img src="img/fotos/tarta-zanahoria.webp" alt="Tarta de zanahoria" width="640" height="640" loading="lazy" decoding="async"></li>
-        <li><img src="img/fotos/desayuno-tarta.webp" alt="Desayuno con tarta" width="640" height="640" loading="lazy" decoding="async"></li>
-        <li><img src="img/fotos/brownie.webp" alt="Brownie de chocolate" width="640" height="640" loading="lazy" decoding="async"></li>
-        <li><img src="img/fotos/te-tetera.webp" alt="Té servido en tetera" width="640" height="640" loading="lazy" decoding="async"></li>
-      </ul>
-      <p class="galeria-fuente">Imágenes orientativas generadas con IA. Puedes conocer el local en su <a id="dFace2" href="https://www.facebook.com/MentaCanela.Guadalajara/" target="_blank" rel="noopener">página de Facebook</a>.</p>
-    </div>
   </section>
 </main>
 
@@ -184,7 +159,7 @@
 </footer>
 
 <div class="barra-pedido" id="barraPedido" hidden>
-  <button type="button" id="barraBtn"><span id="barraTxt">Ver mi pedido</span><b id="barraTotal">0,00&nbsp;€</b></button>
+  <button type="button" id="barraBtn"><span class="barra-bandeja" id="barraBandeja" aria-hidden="true"></span><span id="barraTxt">Ver mi pedido</span><b id="barraTotal">0,00&nbsp;€</b></button>
 </div>
 
 <!-- ficha de un producto -->
@@ -232,7 +207,7 @@
       <button class="cerrar" value="cancelar" type="submit" aria-label="Cerrar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </header>
     <div class="hoja-cuerpo">
-      <div class="bandeja" id="bandeja" aria-hidden="true" hidden><div class="bandeja-platos" id="bandejaPlatos"></div></div>
+      <div class="bandeja" id="bandeja" aria-hidden="true" hidden></div>
       <div id="pedidoVacio" class="vacio" hidden>
         <p>Aún no has añadido nada.</p>
         <button type="button" class="boton boton-sec" id="irCarta">Ver la carta</button>
@@ -304,13 +279,20 @@
 <dialog class="hoja hoja-ok" id="confirmacion" aria-labelledby="okTitulo" aria-describedby="okSub">
   <form method="dialog" class="hoja-in">
     <div class="hoja-cuerpo ok-cuerpo" id="okCuerpo" tabindex="-1">
-      <div class="ok-sello" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15.5 27.5l7 7 14-15"/></svg></div>
-      <h3 class="hoja-titulo" id="okTitulo">Pedido enviado</h3>
-      <p class="ok-sub" id="okSub"></p>
-      <p class="ok-codigo">Número de pedido <b id="okCodigo"></b><small id="okHora"></small></p>
-      <ul class="ok-lineas" id="okLineas"></ul>
-      <div class="total ok-total"><span>Total</span><b id="okTotal"></b></div>
-      <p class="ok-pago" id="okPago"></p>
+      <div class="ok-escena" aria-hidden="true"><div class="ok-plano">
+        <img class="ok-mesa" src="img/mesa.webp" alt="" width="1200" height="859" loading="lazy" decoding="async">
+        <span class="ok-cartel"><span id="okCartelT">Mesa</span><b id="okCartel"></b></span>
+      </div>
+        <div class="ok-bandeja" id="okBandeja"></div>
+      </div>
+      <div class="tique"><div class="tique-papel">
+        <h3 class="hoja-titulo" id="okTitulo">Pedido enviado</h3>
+        <p class="ok-sub" id="okSub"></p>
+        <p class="ok-codigo"><span>Número de pedido <b id="okCodigo"></b></span><small id="okHora"></small></p>
+        <ul class="ok-lineas" id="okLineas"></ul>
+        <div class="total ok-total"><span>Total</span><b id="okTotal"></b></div>
+        <p class="ok-pago" id="okPago"></p>
+      </div></div>
     </div>
     <div class="hoja-pie">
       <div class="pie-fila">
@@ -401,6 +383,8 @@
 <script src="ficha.js"></script>
 <script src="plantillas.js"></script>
 <script src="enlace.js"></script>
+<script src="recortes.js"></script>
+<script src="bandeja.js"></script>
 <script src="web.js"></script>
 <script src="asistente.js"></script>
 <script src="efectos.js"></script>

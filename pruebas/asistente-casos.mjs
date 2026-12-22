@@ -1,6 +1,6 @@
 // Casos del asistente sacados de las simulaciones de clientes (Haiku): lo que el cliente escribe, lo que debe quedar en el
 // pedido y lo que debe (o no) decir. Corre en el navegador, sin enviar nada.
-//   python pruebas/servidor.py . 8795   y   CHROME=<chrome.exe> node pruebas/asistente-casos.mjs [http://127.0.0.1:8795]
+//   python pruebas/servidor.py . 8795   y   CHROME=<chrome.exe> node pruebas/asistente-casos.mjs [http://127.0.0.1:8795] [1/2]
 import { requiere } from './barrido.mjs';
 const pp = requiere('puppeteer-core');
 const base = (process.argv[2] || 'http://127.0.0.1:8795').replace(/\/$/, '');
@@ -100,8 +100,10 @@ const CASOS = [
 ];
 
 const nav = await pp.launch({ executablePath: process.env.CHROME, headless: true, args: ['--no-sandbox'] });
+// --parte 1/2: solo esa parte de los casos, para lanzar varias a la vez
+const [parte, partes] = (process.argv.find((x) => /^\d+\/\d+$/.test(x)) || '1/1').split('/').map(Number);
 let ok = 0; const mal = [];
-for (const c of CASOS) {
+for (const c of CASOS.filter((_, i) => i % partes === parte - 1)) {
   const p = await nav.newPage();
   const errores = []; p.on('pageerror', (e) => errores.push(e.message));
   await p.evaluateOnNewDocument((hora) => {

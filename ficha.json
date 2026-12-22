@@ -2153,23 +2153,4 @@
         }
       ]
     }
-  ],
-  "consejos": [
-    {
-      "nombre": "Para desayunar",
-      "texto": "Abre Desayunos y mira qué incluye cada opción. Si te apetece cambiar algo, revisa las alternativas antes de añadirlo."
-    },
-    {
-      "nombre": "Para dos",
-      "texto": "Si cada uno toma el café de una manera, añade las bebidas de una en una. Así podrás elegir las opciones de cada taza."
-    },
-    {
-      "nombre": "Algo dulce",
-      "texto": "La tarta del día puede cambiar. Pregunta en barra qué hay hoy antes de elegir tu porción."
-    },
-    {
-      "nombre": "Alergias",
-      "texto": "Antes de pedir, consulta la carta de alérgenos con el equipo del local. En esta demo utiliza solo datos de prueba."
-    }
-  ]
-}
+  ]}

@@ -82,6 +82,8 @@ try {
   await cli.click('#pedidoEnviar'); await espera(700);
   ok(await cli.$eval('#confirmacion', (d) => d.open), 'tras enviar sale la confirmación «Pedido enviado»');
   ok(/mesa\s4/.test(await cli.$eval('#okSub', (e) => e.textContent)) && /^[A-Z0-9]{5}$/.test(await cli.$eval('#okCodigo', (e) => e.textContent)), 'la confirmación dice la mesa y el número de pedido');
+  const esc = await cli.evaluate(() => ({ cartel: document.querySelector('#okCartel').textContent, cosas: Number(document.querySelector('#okBandeja').dataset.cosas), lineas: document.querySelectorAll('#okLineas li').length, rotas: [...document.querySelectorAll('#okBandeja img')].filter((i) => i.complete && !i.naturalWidth).length }));
+  ok(esc.cartel === '4' && esc.cosas >= Math.min(9, esc.lineas) && !esc.rotas, `la bandeja llega a la mesa 4 con lo pedido (${esc.cosas} cosas, ${esc.lineas} líneas)`);
   ok(/efectivo/.test(await cli.$eval('#okPago', (e) => e.textContent)), 'la confirmación dice que se paga en efectivo');
   ok(!(await cli.$('.seg-pasos')), 'ya no hay seguimiento de estados en el móvil');
   ok((await carro(cli)).length === 0, 'el carrito se vacía');
