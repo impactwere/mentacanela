@@ -74,6 +74,8 @@ try {
   const frase = await busca('Quiero un crepe de cuatro quesos para picar'); ok(frase.includes('crepe-quesos') && frase.length < 4, `el buscador entiende una frase (${frase.join(', ')})`);
   const inventado = await busca('un plato de jamón ibérico de bellota'); ok(!inventado.includes('red-velvet') && inventado.length < 4, `y no enseña cosas que no tienen que ver (${inventado.join(', ') || 'nada'})`);
   const dieta = await busca('quiero tarta sin gluten'); ok(dieta.length === 0, `con una dieta de por medio no enseña coincidencias a medias (${dieta.join(', ') || 'nada'})`);
+  const largo = await busca(`quiero una tarta red velvet y un crepe de cuatro quesos para merendar con mis amigas esta tarde en la mesa de la terraza, pero todo sin gluten`); ok(largo.length === 0, `ni aunque la dieta venga al final de una frase larga (${largo.join(', ') || 'nada'})`);
+  const t0 = Date.now(); await busca('tarta de queso con nata '.repeat(4200)); ok(Date.now() - t0 < 1500, `con 100.000 letras no se cuelga (${Date.now() - t0} ms)`);
   await cli.$eval('#buscar', (i) => { i.value = ''; i.dispatchEvent(new Event('input')); });
 
   // pedido en efectivo con nota maliciosa
