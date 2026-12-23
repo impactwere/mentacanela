@@ -93,15 +93,22 @@
     $$('.bloque').forEach((b) => ioSaltos.observe(b));
   }
   // buscador: nombre, descripción, etiquetas y palabras clave
+  // Quien escribe una frase («quiero un crepe de cuatro quesos») busca lo mismo que quien escribe dos palabras.
+  const VACIAS = new Set('a al algo alguna alguno con cual cuales de del dame el en es esa ese eso hay la las lo los me mi muy ni nos o para pero plato plus pon ponme por porfa favor que quiero queremos quisiera se si sin su te tenei teneis tiene tienes tienen un una unas unos y ya'.split(' '));
   function filtra() {
     const q = MC.norm($('#buscar').value);
+    const utiles = q.split(' ').filter((w) => !VACIAS.has(w)); const palabras = utiles.length && !/\bsin\b/.test(q) ? utiles : q.split(' ');
+    const textos = new Map(MC.platos(F).map((p) => [p.id, MC.norm([p.nombre, p.corto, p.desc, ...(p.claves || []), ...(p.etiquetas || []).map((e) => F.etiquetas?.[e]?.txt || '')].join(' '))]));
+    const cuantas = (id) => palabras.filter((w) => textos.get(id).includes(w)).length;
+    // si nada lo tiene todo, vale lo que más se acerca, siempre que coincidan dos palabras o más
+    // (con una dieta o una alergia de por medio, nunca: enseñaría como válido algo que no lo es)
+    const dieta = /\b(sin|gluten|celiac\w*|lactosa|leche|alerg\w*|intoleran\w*|vegan\w*|vegetarian\w*|huevo|frutos|nueces)\b/.test(q); const mejor = q && !dieta ? Math.max(0, ...[...textos.keys()].map(cuantas)) : 0; const pide = mejor >= 2 ? mejor : palabras.length;
     let hay = 0;
     $$('#cartaBloques .bloque').forEach((s) => {
       let n = 0;
       $$('[data-id]', s).forEach((el) => {
-        const p = MC.plato(F, el.dataset.id); if (!p) return;
-        const txt = MC.norm([p.nombre, p.corto, p.desc, ...(p.claves || []), ...(p.etiquetas || []).map((e) => F.etiquetas?.[e]?.txt || '')].join(' '));
-        const si = !q || q.split(' ').every((w) => txt.includes(w));
+        if (!textos.has(el.dataset.id)) return;
+        const si = !q || cuantas(el.dataset.id) >= pide;
         el.classList.toggle('oculto-busqueda', !si); if (si) n++;
       });
       s.classList.toggle('oculto-busqueda', !n); hay += n;

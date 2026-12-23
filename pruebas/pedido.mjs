@@ -70,6 +70,10 @@ try {
   await cli.type('#buscar', 'zanahoria'); await espera(150);
   const vis = await cli.$$eval('#cartaBloques [data-id]', (xs) => xs.filter((x) => !x.closest('.oculto-busqueda')).map((x) => x.dataset.id));
   ok(vis.includes('tarta-zanahoria') && !vis.includes('red-velvet') && vis.length < 10, `el buscador filtra (${vis.join(', ')})`);
+  const busca = (t) => cli.evaluate((x) => { const i = document.querySelector('#buscar'); i.value = x; i.dispatchEvent(new Event('input')); return [...document.querySelectorAll('#cartaBloques [data-id]')].filter((e) => !e.closest('.oculto-busqueda')).map((e) => e.dataset.id); }, t);
+  const frase = await busca('Quiero un crepe de cuatro quesos para picar'); ok(frase.includes('crepe-quesos') && frase.length < 4, `el buscador entiende una frase (${frase.join(', ')})`);
+  const inventado = await busca('un plato de jamón ibérico de bellota'); ok(!inventado.includes('red-velvet') && inventado.length < 4, `y no enseña cosas que no tienen que ver (${inventado.join(', ') || 'nada'})`);
+  const dieta = await busca('quiero tarta sin gluten'); ok(dieta.length === 0, `con una dieta de por medio no enseña coincidencias a medias (${dieta.join(', ') || 'nada'})`);
   await cli.$eval('#buscar', (i) => { i.value = ''; i.dispatchEvent(new Event('input')); });
 
   // pedido en efectivo con nota maliciosa

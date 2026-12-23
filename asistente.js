@@ -453,6 +453,8 @@
   // Como en el asistente de AJ7: al contestar, la página se coloca en lo que se ha preguntado (el producto, su parte de la
   // carta, el horario, cómo llegar, los alérgenos…) y lo resalta.
   const FAMILIAS = [
+    // «algo para picar» no es un producto: con el 4.º dato se pregunta «¿Y para picar?» en vez de «¿Y qué … quieres?»
+    [/\b(picoteo|raciones|tapas|(algo|cosas|que (hay|teneis|tienes|tienen)) (para|de) (picar|picotear|compartir))\b|^(para )?picar$/, '🧀 *Para picar*', (p) => p.sec === 'picar', 'para picar'],
     [/\b(cerveza\w*|birra\w*|cana|canas)\b/, '🍺 *Cervezas*', (p) => ['copa-mahou', 'tercio-mahou', 'mahou-sin', 'mahou-sg', 'alhambra', 'arriaca-rubia', 'arriaca-ipa'].includes(p.id)],
     [/\b(vino|vinos)\b/, '🍷 *Vinos*', (p) => ['verdejo', 'ribera', 'tinto-verano', 'martini'].includes(p.id)],
     [/\b(refresco\w*)\b/, '🥤 *Refrescos*', (p) => ['coca-fanta', 'refrescos', 'zumos-envase', 'zumo-tomate', 'kombucha', 'agua'].includes(p.id)],
@@ -652,8 +654,8 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
       const r = pide(hits, t);
       const sueltas = FAMILIAS.filter(([re]) => { const m = re.exec(t); return m && !hits.some((h) => m.index >= h.i && m.index < h.j) && !/\b(con|sin|de|y de)\s+$/.test(t.slice(0, m.index)); });
       if (sueltas.length && !(r.op || []).some((o) => !/^(Ver mi pedido|Añadir )/.test(o.txt))) {
-        const [reF, , filtro] = sueltas[0]; const nom = sing(reF.exec(t)[0]); const l = PLATOS.filter(filtro).filter((x) => !MC.fueraDeHora(x) && !x.agotado).slice(0, 4);
-        if (l.length) return R(`${r.texto}\n\n¿Y qué ${nom} quieres?\n${l.map((x) => `• *${x.corto || x.nombre}*: ${euros(MC.desde(f, x))}`).join('\n')}`, { pedido: true, op: l.map((x) => accion(x.corto || x.nombre, () => pide([{ i: 0, j: 0, fin: 0, platos: [x], cant: 1, clave: '' }], ''))) });
+        const [reF, , filtro, suNombre] = sueltas[0]; const nom = suNombre || `qué ${sing(reF.exec(t)[0])} quieres`; const l = PLATOS.filter(filtro).filter((x) => !MC.fueraDeHora(x) && !x.agotado).slice(0, 4);
+        if (l.length) return R(`${r.texto}\n\n¿Y ${nom}?\n${l.map((x) => `• *${x.corto || x.nombre}*: ${euros(MC.desde(f, x))}`).join('\n')}`, { pedido: true, op: l.map((x) => accion(x.corto || x.nombre, () => pide([{ i: 0, j: 0, fin: 0, platos: [x], cant: 1, clave: '' }], ''))) });
       }
       return r;
     }
@@ -770,7 +772,7 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
     }
     // familias: «¿qué cervezas tenéis?», «vinos», «qué crepes hay»: la lista entera, no un solo producto
     const fam = FAMILIAS.find(([re]) => re.test(t));
-    if (fam && !quierePedir && (!hits.length || hits.every((h) => fam[0].test(h.clave))) && (pregunta || t.split(' ').length <= 3)) {
+    if (fam && (!quierePedir || (!hits.length && !/\bno (quiero|queremos)\b/.test(t))) && (!hits.length || hits.every((h) => fam[0].test(h.clave))) && (pregunta || quierePedir || fam[3] || t.split(' ').length <= 3)) {
       const l = PLATOS.filter(fam[2]).filter((p) => !MC.fueraDeHora(p) || !PLATOS.some((q) => q !== p && fam[2](q) && !MC.fueraDeHora(q)));
       if (l.length) { const r = lista(`${fam[1]}:`, l.slice(0, 12), l.some((p) => MC.fueraDeHora(p)) ? `Los de desayuno, hasta las ${f.desayunosHasta}.` : '', [btn(`Pon ${/cerveza/.test(fam[1].toLowerCase()) ? 'una caña' : 'uno'}`, `pon ${l[0].corto || l[0].nombre}`)]); ultimo = l.length === 1 ? l[0] : null; return r; }
     }

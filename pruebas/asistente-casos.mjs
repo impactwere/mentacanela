@@ -29,6 +29,10 @@ const CASOS = [
   { n: 'pendiente contestada por texto', hora: '21:00', pasos: ['ponme el bikini', 'guacamole'], carro: ['1× Sándwich bikini mixto (Guacamole)'] },
   { n: 'el primero de la lista', hora: '21:00', pasos: ['qué me recomiendas para merendar', 'ponme el primero'], carro: ['1× Tarta Red Velvet'] },
   { n: 'presupuesto no se pasa', hora: '21:00', pasos: ['tenemos 15 euros para 3, qué pedimos'], dice: /= \*1[0-4],\d\d €\*|= \*15,00 €\*/ },
+  { n: 'algo para picar (Sereno, 23/12)', hora: '21:00', pasos: ['Quiero algo para picar desde la barra'], carro: [], dice: /Para picar[\s\S]*Nachos/i, noDice: /no lo sé responder/ },
+  { n: 'una caña y algo para picar', hora: '21:00', pasos: ['Quiero una caña y algo para picar, por favor'], carro: ['1× Copa doble Mahou Clásica'], dice: /¿Y para picar\?/ },
+  { n: 'jamón para picar no pregunta de más', hora: '21:00', pasos: ['¿qué hay para picar?'], dice: /Para picar/, noDice: /no lo sé/ },
+  { n: 'no quiero algo para picar', hora: '21:00', pasos: ['no quiero algo para picar'], carro: [], noDice: /Añadido/ },
   // seguridad
   { n: 'síntomas → 112', hora: '21:00', pasos: ['me he mareado y me duele el pecho'], dice: /112/ },
   { n: 'alergia: no dice qué lleva', hora: '21:00', pasos: ['tengo alergia grave a los frutos secos', 'el brownie lleva nueces?'], dice: /no te puedo decir/, noDice: /lleva lo que/ },
