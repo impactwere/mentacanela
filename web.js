@@ -402,7 +402,9 @@
   dlgPedido.addEventListener('click', (e) => { if (e.target === dlgPedido) dlgPedido.close('cancelar'); });
   $('#pagos').addEventListener('change', () => { $('#pagos').classList.remove('falta'); const e = $('#pedidoError'); if (e.textContent === 'Elige cómo vas a pagar') e.hidden = true; });
   let enviando = false;
-  let intento = lee('mc-intento', null); // se guarda por si recarga mientras se envía. Mismo id y código al reintentar el mismo pedido (si el primero llegó y se perdió la respuesta, el panel no lo duplica)
+  // se guarda por si recarga mientras se envía. Mismo id y código al reintentar el mismo pedido (si el primero llegó y se perdió la respuesta, el panel no lo duplica)
+  let intento = lee('mc-intento', null);
+  if (intento && !(Date.now() - intento.ts < 15 * 60e3)) { intento = null; guarda('mc-intento', null); } // lleva las notas del pedido: al caducar se borra
   $('#mesaSelect').addEventListener('change', () => { $('#mesaSelect').removeAttribute('aria-invalid'); const e = $('#pedidoError'); if (e.textContent === 'Elige tu mesa') e.hidden = true; });
   $('#mesaSelect').addEventListener('change', () => { const v = $('#mesaSelect').value, n = carro.reduce((t, l) => t + l.cant, 0); if (n) $('#pedidoResumen').textContent = `${n} ${n === 1 ? 'producto' : 'productos'} · ${v === 'barra' ? 'en la barra' : v ? `mesa ${v}` : 'elige tu mesa'}`; });
   // la cabecera de «Mi pedido» se separa del contenido con una línea solo cuando hay algo debajo

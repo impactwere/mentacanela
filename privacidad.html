@@ -35,7 +35,8 @@
     <table>
       <thead><tr><th scope="col">Nombre</th><th scope="col">Tipo</th><th scope="col">Para qué</th><th scope="col">Cuánto dura</th></tr></thead>
       <tbody>
-        <tr><td><code>mc-carrito</code></td><td>localStorage</td><td>Lo que has añadido al pedido.</td><td>Hasta que envías el pedido o borras los datos del sitio.</td></tr>
+        <tr><td><code>mc-carrito</code></td><td>localStorage</td><td>Lo que has añadido al pedido, con sus notas.</td><td>Hasta que envías el pedido o borras los datos del sitio.</td></tr>
+        <tr><td><code>mc-intento</code></td><td>localStorage</td><td>El pedido que se está enviando, con sus notas, para no duplicarlo si se corta la conexión o recargas la página.</td><td>Hasta que se confirma el envío. Si falla, deja de usarse a los 15 minutos y se borra la próxima vez que abres la carta.</td></tr>
         <tr><td><code>mc-mesa</code></td><td>sessionStorage</td><td>El número de mesa del QR.</td><td>Se borra al cerrar la pestaña.</td></tr>
         <tr><td><code>mc-chat</code></td><td>sessionStorage</td><td>La conversación con el asistente.</td><td>Se borra al cerrar la pestaña.</td></tr>
       </tbody>
