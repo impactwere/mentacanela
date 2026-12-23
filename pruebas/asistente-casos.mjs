@@ -29,6 +29,8 @@ const CASOS = [
   { n: 'pendiente contestada por texto', hora: '21:00', pasos: ['ponme el bikini', 'guacamole'], carro: ['1× Sándwich bikini mixto (Guacamole)'] },
   { n: 'el primero de la lista', hora: '21:00', pasos: ['qué me recomiendas para merendar', 'ponme el primero'], carro: ['1× Tarta Red Velvet'] },
   { n: 'presupuesto no se pasa', hora: '21:00', pasos: ['tenemos 15 euros para 3, qué pedimos'], dice: /= \*1[0-4],\d\d €\*|= \*15,00 €\*/ },
+  { n: 'dice qué puede y qué no (W0156)', hora: '21:00', pasos: ['¿Qué puedes hacer?'], carro: [], dice: /asistente automático[\s\S]*No reservo mesas/, noDice: /no lo sé/ },
+  { n: 'dice que no es una persona', hora: '21:00', pasos: ['¿eres un robot?'], dice: /no una persona/, noDice: /no lo sé/ },
   { n: 'algo para picar (Sereno, 23/12)', hora: '21:00', pasos: ['Quiero algo para picar desde la barra'], carro: [], dice: /Para picar[\s\S]*Nachos/i, noDice: /no lo sé responder/ },
   { n: 'una caña y algo para picar', hora: '21:00', pasos: ['Quiero una caña y algo para picar, por favor'], carro: ['1× Copa doble Mahou Clásica'], dice: /¿Y para picar\?/ },
   { n: 'jamón para picar no pregunta de más', hora: '21:00', pasos: ['¿qué hay para picar?'], dice: /Para picar/, noDice: /no lo sé/ },
