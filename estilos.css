@@ -893,3 +893,8 @@ button, a, label { -webkit-tap-highlight-color: transparent; }
 }
 /* la barra de la mesa ocupa su sitio desde el primer pintado (mesa-pronto.js); web.js la rellena o la quita */
 .mesa-pronto #mesaBarra[hidden] { display: block !important; }
+/* confirmación con el móvil tumbado: la foto llenaba la pantalla y el número de pedido quedaba debajo, sin verse */
+@media (max-height: 500px) {
+  .hoja-ok .ok-escena { display: none; }
+  .hoja-ok .ok-cuerpo { display: block; min-height: 0; }
+}
