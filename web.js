@@ -22,14 +22,26 @@
   function aviso(txt) { const t = $('#toast'); t.classList.toggle('movimiento', /^(Añadido|Quitado):/.test(txt)); t.textContent = txt; t.hidden = false; clearTimeout(tToast); tToast = setTimeout(() => { t.hidden = true; }, 2800); }
 
   // ---------------------------------------------------------------- mesa (?mesa=4 desde el QR)
+  // En la versión real el QR lleva además la clave de su mesa (?mesa=4#k=…) y sin ella la base de datos no acepta el pedido. Va detrás
+  // de «#» para que no llegue al alojamiento, y se quita de la dirección para que no se comparta sin querer al pasar el enlace.
+  const REAL = enlace.modo === 'supabase'; let claveMesa = null;
   function leeMesa() {
+    const k = REAL ? (/^#k=([0-9a-f]{32})$/.exec(location.hash) || [])[1] : null;
     const u = new URLSearchParams(location.search).get('mesa');
     if (u !== null) {
       const v = u === 'barra' ? 'barra' : Math.floor(Number(u));
-      if (v === 'barra' || (v >= 1 && v <= 80)) { guarda('mc-mesa', { v, ts: Date.now() }, 'sessionStorage'); return v; }
+      if (v === 'barra' || (v >= 1 && v <= 80)) {
+        if (!REAL) { guarda('mc-mesa', { v, ts: Date.now() }, 'sessionStorage'); return v; }
+        if (k) {
+          claveMesa = k; guarda('mc-mesa', { v, k, ts: Date.now() }, 'sessionStorage');
+          if ((lee('mc-mesa', null, 'sessionStorage') || {}).k === k) history.replaceState(null, '', location.pathname + location.search); // si no se ha podido guardar, se deja: al recargar hará falta
+          return v;
+        }
+      }
     }
     const s = lee('mc-mesa', null, 'sessionStorage');
-    return s && Date.now() - s.ts < 6 * 3600e3 ? s.v : null;
+    if (!s || !(Date.now() - s.ts < 6 * 3600e3) || (REAL && (!s.k || (u !== null && String(s.v) !== u)))) return null;
+    claveMesa = s.k || null; return s.v;
   }
   let mesa = leeMesa();
   function pintaMesa() {
@@ -379,11 +391,12 @@
     });
     const nTot = carro.reduce((s, l) => s + l.cant, 0);
     const cosas = `${nTot} ${nTot === 1 ? 'producto' : 'productos'}`;
-    $('#pedidoResumen').textContent = vacio ? '' : `${cosas} · ${mesa ? (mesa === 'barra' ? 'en la barra' : `mesa ${mesa}`) : 'elige tu mesa'}`;
+    $('#pedidoResumen').textContent = vacio ? '' : `${cosas} · ${mesa ? (mesa === 'barra' ? 'en la barra' : `mesa ${mesa}`) : REAL ? 'escanea el QR de tu mesa' : 'elige tu mesa'}`;
     $('#pedidoCuantos').textContent = vacio ? '' : cosas;
     // mesa
     const fija = $('#mesaFija');
     if (mesa) { fija.hidden = false; fija.textContent = mesa === 'barra' ? 'Estás en la barra' : `Mesa ${mesa} · te lo llevamos aquí`; $('#mesaElegir').hidden = true; }
+    else if (REAL) { fija.hidden = false; fija.textContent = 'Para pedir, escanea el QR de tu mesa con la cámara del móvil. Lo que has elegido no se pierde.'; $('#mesaElegir').hidden = true; }
     else { fija.hidden = true; $('#mesaElegir').hidden = false; opcionesMesa(); }
     // pagos disponibles
     $$('#pagos input').forEach((i) => { const ok = !!(F.pagos || {})[i.value] && !(i.value === 'movil' && enlace.modo === 'supabase'); /* sin pasarela no se ofrece */ i.disabled = !ok; i.closest('.pago').hidden = !ok; if (!ok) i.checked = false; });
@@ -414,6 +427,7 @@
     const err = $('#pedidoError'); err.hidden = true;
     const mesaElegida = mesa || ($('#mesaSelect').value === 'barra' ? 'barra' : Number($('#mesaSelect').value) || null);
     const pago = ($('#pagos input:checked') || {}).value || null;
+    if (REAL && !mesa && carro.length) { err.textContent = 'Para pedir, escanea el QR de tu mesa con la cámara del móvil. Si no puedes, pídeselo al camarero.'; err.hidden = false; return; }
     const r = MC.validaPedido(F, { mesa: mesaElegida, pago, nota: $('#pedidoNota').value, lineas: carro });
     if (!r.ok) {
       err.textContent = r.errores[0]; err.hidden = false;
@@ -438,7 +452,7 @@
       if (!intento || !intento.id || !(Date.now() - intento.ts < 15 * 60e3) || (!real && intento.firma !== firma)) intento = { firma, nota, id: MC.uuid(), codigo: MC.codigo(), ts: Date.now() };
       const otro = intento.firma !== firma || (nota && nota !== intento.nota);
       Object.assign(intento, { firma, nota }); guarda('mc-intento', intento);
-      const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo, id: intento.id, codigo: intento.codigo }));
+      const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo, id: intento.id, codigo: intento.codigo, clave: claveMesa }));
       intento = null; guarda('mc-intento', null);
       if (res.repetido && otro) { err.textContent = `Tu pedido anterior sí llegó a la barra (código ${res.codigo}, ${MC.euros(res.total)}). Lo de ahora no se ha enviado: deja solo lo que quieras añadir y vuelve a enviarlo.`; err.hidden = false; return; }
       ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l, i) => ({ k: `${l.id}-${i}`, id: l.id, cant: l.cant, nombre: l.nombre, eleccion: l.eleccion, importe: l.importe, foto: MC.fotoSel(MC.plato(F, l.id), l.sel) })), ts: Date.now() };
@@ -554,6 +568,11 @@
   $('#buscar').addEventListener('input', filtra);
   function abreDesdeHash() { const m = /^#plato-([a-z0-9-]+)$/.exec(location.hash); if (m && MC.plato(F, m[1])) abreFicha(m[1]); }
   window.addEventListener('hashchange', abreDesdeHash);
+  // escanear otra vez el QR en la misma pestaña solo cambia lo de detrás de «#»: hay que volver a leer la mesa
+  if (REAL) {
+    window.addEventListener('hashchange', () => { if (location.hash.startsWith('#k=')) { mesa = leeMesa(); pintaMesa(); pintaPedido(); } });
+    $('#comoMesa').textContent = 'Escanea su QR: así sabemos dónde estás y te lo llevamos sin preguntar.'; $('#comoQR').textContent = 'Apunta con la cámara del móvil y la carta se abre sabiendo tu mesa.';
+  }
 
   async function carga() {
     const parche = await enlace.cargarCarta();

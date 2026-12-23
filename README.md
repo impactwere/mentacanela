@@ -11,7 +11,7 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
 
 ## Cómo funciona
 
-1. Cada mesa tiene un QR (se imprimen desde el panel) que abre `…/mentacanela/?mesa=N`.
+1. Cada mesa tiene un QR (se imprimen desde el panel) que abre `…/mentacanela/?mesa=N`. En la versión real lleva además la clave de esa mesa (`#k=…`) y sin ella no se puede pedir; en la demo, no.
 2. El cliente añade productos (con sus opciones: pan, bebida, marca de ginebra, ingredientes…), elige cómo paga y envía.
 3. El pedido llega al panel al momento con la mesa, lo pedido, las notas y el total **recalculado con la carta**.
 4. El panel lo pasa a «Preparando» y «Servido», y el cliente lo ve en su móvil. El cobro en efectivo se marca en el panel.
