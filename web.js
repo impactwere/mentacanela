@@ -382,13 +382,13 @@
     if (mesa) { fija.hidden = false; fija.textContent = mesa === 'barra' ? 'Estás en la barra' : `Mesa ${mesa} · te lo llevamos aquí`; $('#mesaElegir').hidden = true; }
     else { fija.hidden = true; $('#mesaElegir').hidden = false; opcionesMesa(); }
     // pagos disponibles
-    $$('#pagos input').forEach((i) => { const ok = !!(F.pagos || {})[i.value]; i.disabled = !ok; i.closest('.pago').hidden = !ok; if (!ok) i.checked = false; });
+    $$('#pagos input').forEach((i) => { const ok = !!(F.pagos || {})[i.value] && !(i.value === 'movil' && enlace.modo === 'supabase'); /* sin pasarela no se ofrece */ i.disabled = !ok; i.closest('.pago').hidden = !ok; if (!ok) i.checked = false; });
     const vp = lineasValidas();
     $('#avisoAlcohol').hidden = !vp.some((x) => x.r.ok && x.r.linea.alcohol);
     const e = MC.estado(F);
     const ah = $('#avisoHorario');
     ah.hidden = e.abierto;
-    if (!e.abierto) ah.textContent = `Ahora el local está cerrado${e.abre ? ` (abre ${e.abre})` : ''}. En esta demostración puedes probar el pedido igualmente.`;
+    if (!e.abierto) ah.textContent = `Ahora el local está cerrado${e.abre ? ` (abre ${e.abre})` : ''}. ${enlace.modo === 'supabase' ? 'Podrás pedir cuando abra.' : 'En esta demostración puedes probar el pedido igualmente.'}`;
     $('#pedidoTotal').textContent = MC.euros(totalCarro());
   }
   function abrePedido() { $('#pedidoError').hidden = true; pintaPedido(); if (!dlgPedido.open) dlgPedido.showModal(); }
@@ -436,7 +436,8 @@
       dlgPedido.close('ok');
       abreConfirmacion();
     } catch (e) {
-      err.textContent = 'No se ha podido enviar el pedido. Comprueba la conexión y vuelve a intentarlo; si sigue fallando, pídeselo al camarero.';
+      if (e && e.motivo) { intento = null; await carga().catch(() => {}); pintaPedido(); err.textContent = `${e.message}.`; }
+      else err.textContent = 'No se ha podido enviar el pedido. Comprueba la conexión y vuelve a intentarlo; si sigue fallando, pídeselo al camarero.';
       err.hidden = false;
     } finally { enviando = false; btn.disabled = false; btn.classList.remove('cargando'); btn.textContent = txt; }
   }
@@ -545,9 +546,11 @@
 
   async function carga() {
     const parche = await enlace.cargarCarta();
-    if (parche) { const C = enlace.modo === 'supabase' ? parche : MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); } }
+    if (parche) { const C = enlace.modo === 'supabase' ? parche : MC.aplicaParche(F0, parche); if (MC.cartaValida(C) && JSON.stringify(C) !== JSON.stringify(F)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); if (dlgPedido.open) pintaPedido(); } }
   }
-  enlace.alCambiarCarta((parche) => { const C = MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); } });
+  // en la versión real la carta puede cambiar con la página abierta (agotados, precios): se vuelve a mirar
+  if (enlace.modo === 'supabase') { setInterval(() => { if (!document.hidden) carga(); }, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) carga(); }); }
+  enlace.alCambiarCarta((parche) => { const C = MC.aplicaParche(F0, parche); if (MC.cartaValida(C)) { F = C; pintaCarta(); pintaMesa(); pintaContador(); if (dlgPedido.open) pintaPedido(); } });
 
   datos(); pintaMesa(); pintaContador(); pintaMas(); observaSaltos(); pintaHorario(); filtra();
   setInterval(pintaHorario, 60000);
