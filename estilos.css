@@ -131,6 +131,8 @@ h1, h2, h3, h4 { font-family: var(--f-tit); color: var(--cacao); font-weight: 50
 .saltos::-webkit-scrollbar { display: none; }
 .saltos a { flex: none; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--linea); background: var(--papel); text-decoration: none; color: var(--texto); font-weight: 500; font-size: .92rem; min-height: 40px; display: flex; align-items: center; transition: background .2s, color .2s, border-color .2s; }
 .saltos a[aria-current="true"] { background: var(--cacao); color: #fff; border-color: var(--cacao); }
+#buscaAsis { margin-top: 12px; }
+.cuantos-hay { margin: 0; color: var(--cacao); opacity: .8; font-size: .95rem; }
 .aviso-busqueda { background: var(--papel); border-radius: var(--radio-p); padding: 14px 18px; border: 1px dashed var(--linea); }
 .bloque { padding-top: 28px; }
 .bloque-cab { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -377,7 +379,7 @@ h1, h2, h3, h4 { font-family: var(--f-tit); color: var(--cacao); font-weight: 50
 @keyframes punto { 50% { opacity: .3; transform: translateY(-3px); } }
 .asis-form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--linea); }
 .asis-form input { flex: 1; min-width: 0; min-height: 46px; border-radius: 999px; border: 1.5px solid var(--linea); padding: 0 16px; }
-.asis-form input:focus { outline: 0; border-color: var(--menta); }
+.asis-form input:focus { outline: 0; border-color: var(--menta); box-shadow: 0 0 0 4px var(--menta-velo); }
 .asis-form button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--menta); color: #fff; display: grid; place-items: center; }
 .asis-nota { margin: 0; padding: 0 16px 12px; font-size: .74rem; color: var(--suave); }
 
@@ -690,8 +692,8 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
 }
 /* pie: los enlaces legales, en su propia línea */
 .pie-in { row-gap: 12px; }
-.pie .pie-enlaces { grid-column: 2; }
-@media (max-width: 720px) { .pie .pie-enlaces { grid-column: auto; } }
+.pie .pie-enlaces, .pie .pie-contacto { grid-column: 2; }
+@media (max-width: 720px) { .pie .pie-enlaces, .pie .pie-contacto { grid-column: auto; } .pie-punto { display: none; } #pieDir { display: block; } }
 /* privacidad.html y 404.html */
 .legal-pag { background: var(--crema); color: var(--texto); font-family: var(--f-txt); }
 .legal { max-width: 760px; margin: 0 auto; padding: 40px 22px 88px; line-height: 1.6; }

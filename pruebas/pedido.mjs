@@ -73,6 +73,29 @@ try {
   const busca = (t) => cli.evaluate((x) => { const i = document.querySelector('#buscar'); i.value = x; i.dispatchEvent(new Event('input')); return [...document.querySelectorAll('#cartaBloques [data-id]')].filter((e) => !e.closest('.oculto-busqueda')).map((e) => e.dataset.id); }, t);
   const frase = await busca('Quiero un crepe de cuatro quesos para picar'); ok(frase.includes('crepe-quesos') && frase.length < 4, `el buscador entiende una frase (${frase.join(', ')})`);
   const inventado = await busca('un plato de jamón ibérico de bellota'); ok(!inventado.includes('red-velvet') && inventado.length < 4, `y no enseña cosas que no tienen que ver (${inventado.join(', ') || 'nada'})`);
+  for (const [q, si, no] of [['postres', 'red-velvet', 'nachos'], ['dulce', 'gofre', 'nachos'], ['bebidas', 'refrescos', 'red-velvet'], ['zumos', 'vitamina-naranja', 'red-velvet'], ['vinos', 'verdejo', 'gofre'], ['croissants', 'croissant-dulce', 'red-velvet'], ['cafés', 'cafe', 'nachos'], ['mandarina', 'batido-clasico', 'nachos']]) {
+    const r = await busca(q); ok(r.includes(si) && !r.includes(no), `el buscador encuentra «${q}» (${r.length})`, r.slice(0, 6).join(', '));
+  }
+  await busca('postres'); ok(/^17 productos con «postres»$/.test(await cli.$eval('#cuantosHay', (x) => x.innerText.trim())), 'dice cuántos ha encontrado');
+  await busca('alérgenos'); ok(/carta de alérgenos en barra/.test(await cli.$eval('#sinResultados', (x) => (x.hidden ? '' : x.innerText))), 'buscar «alérgenos» dice dónde está esa información');
+  await busca('sin gluten'); ok(/^2 productos.*pide antes la carta de alérgenos/.test(await cli.$eval('#cuantosHay', (x) => x.innerText.trim())), '«sin gluten» no lo da por seguro');
+  await busca('zzzz'); ok(/No hay nada con ese nombre/.test(await cli.$eval('#sinResultados', (x) => x.innerText)), 'y lo que no existe sigue diciendo que no está'); await busca('postres');
+  await cli.focus('#buscar'); await cli.keyboard.press('Enter'); await espera(1200);
+  const llega = await cli.evaluate(() => { const b = document.querySelector('#cartaBloques .bloque:not(.oculto-busqueda)').getBoundingClientRect(); return { arriba: Math.round(b.top), foco: document.activeElement.id }; }); ok(llega.arriba >= 0 && llega.arriba < 300 && llega.foco !== 'buscar', 'Intro lleva a lo encontrado y esconde el teclado', JSON.stringify(llega));
+  await busca('postres'); const z = await cli.evaluate(async () => { const a = document.querySelector('a[href="#s-zumos"]'); a.click(); await new Promise((r) => setTimeout(r, 1500)); const b = document.querySelector('#s-zumos').getBoundingClientRect(); return { alto: Math.round(b.height), arriba: Math.round(b.top), busca: document.querySelector('#buscar').value }; });
+  ok(z.alto > 50 && z.arriba >= 0 && z.arriba < 400 && !z.busca, 'con una búsqueda puesta, tocar «Zumos» lleva a los zumos', JSON.stringify(z));
+  // Intro en una nota cerraba la ficha y «Mi pedido» sin añadir ni enviar nada
+  await busca(''); const intro = async (campo, dlg) => { await cli.focus(campo); await cli.keyboard.type('sin prisa'); await cli.keyboard.press('Enter'); await espera(250); return cli.evaluate((c, d) => document.querySelector(d).open && document.querySelector(c).value === 'sin prisa', campo, dlg); };
+  await cli.evaluate(() => window.MCWeb.abreFicha('red-velvet')); await espera(400); ok(await intro('#fichaNota', '#' + await cli.$eval('#fichaForm', (f) => f.closest('dialog').id)), 'Intro en la nota de un producto no cierra la ficha');
+  await cli.evaluate(() => { document.querySelector('#fichaForm').closest('dialog').close(); window.MCWeb.anadir('te'); window.MCWeb.abrePedido(); }); await espera(400);
+  ok(await intro('#pedidoNota', '#' + await cli.$eval('#pedidoForm', (f) => f.closest('dialog').id)), 'Intro en la nota del pedido no cierra «Mi pedido»');
+  await cli.evaluate(() => { document.querySelector('#pedidoNota').value = ''; document.querySelector('#pedidoForm').closest('dialog').close(); window.MCWeb.quitaUno('te'); }); await espera(300);
+  const seVe = () => cli.$eval('#buscaAsis', (b) => b.offsetHeight > 0);
+  ok(!(await seVe()), 'si hay resultados no ofrece preguntar al asistente');
+  await busca('magdalena'); ok(await seVe(), 'si no hay nada, ofrece preguntar al asistente');
+  await cli.$eval('#buscaAsis', (b) => b.click()); await espera(900);
+  const resp = await cli.$eval('#asisCuerpo', (x) => x.innerText); ok(/Magdalena no aparece en la carta/i.test(resp), 'y el asistente contesta a lo que se buscaba', resp.slice(-160));
+  await cli.$eval('#asisCierra', (b) => b.click()); await espera(200);
   const dieta = await busca('quiero tarta sin gluten'); ok(dieta.length === 0, `con una dieta de por medio no enseña coincidencias a medias (${dieta.join(', ') || 'nada'})`);
   const largo = await busca(`quiero una tarta red velvet y un crepe de cuatro quesos para merendar con mis amigas esta tarde en la mesa de la terraza, pero todo sin gluten`); ok(largo.length === 0, `ni aunque la dieta venga al final de una frase larga (${largo.join(', ') || 'nada'})`);
   const t0 = Date.now(); await busca('tarta de queso con nata '.repeat(4200)); ok(Date.now() - t0 < 1500, `con 100.000 letras no se cuelga (${Date.now() - t0} ms)`);

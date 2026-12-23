@@ -197,8 +197,10 @@ try {
   titulo('7. El local mueve el pedido: preparar → servido → cobrado');
   ok(await pulsaEnComanda(pan, o1.codigo, 'Empezar a preparar'), 'pulsa «Empezar a preparar»');
   ok(await hasta(pan, (c) => [...window.MCPanel.pedidos.values()].find((x) => x.codigo === c)?.estado === 'preparando', o1.codigo, 3000), 'pasa a «Preparando»');
-  await espera(300); await pulsaEnComanda(pan, o1.codigo, 'Servido'); await espera(300);
-  await pulsaEnComanda(pan, o1.codigo, 'Cobrado en efectivo'); await espera(600);
+  // se espera a que cada botón esté, no un tiempo fijo; y antes, como una persona: el panel ignora a propósito un segundo toque antes de 0,45 s
+  const pulsaCuandoSalga = async (texto) => { await espera(600); for (let i = 0; i < 40; i++) { if (await pulsaEnComanda(pan, o1.codigo, texto)) return true; await espera(150); } return false; };
+  ok(await pulsaCuandoSalga('Servido'), 'pulsa «Servido»'); ok(await pulsaCuandoSalga('Cobrado en efectivo'), 'pulsa «Cobrado en efectivo»');
+  await hasta(pan, (c) => /cobrado/.test([...document.querySelectorAll('#p-comandas article.comanda')].find((x) => x.querySelector('.com-cod')?.textContent === `#${c}`)?.textContent || ''), o1.codigo, 5000);
   const c7 = await comanda(pan, o1.codigo);
   ok(c7 && c7.estado === 'servido' && /cobrado/.test(c7.pago), `queda servido y cobrado (${c7 && c7.pago})`);
   ok(!(await a.$eval('#confirmacion', (d) => d.open)) && !(await a.$eval('#toast', (t) => !t.hidden && /preparando|servido/i.test(t.textContent))), 'el móvil no recibe avisos de estado (ya no hay seguimiento)');

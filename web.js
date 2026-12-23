@@ -95,11 +95,19 @@
   // buscador: nombre, descripción, etiquetas y palabras clave
   // Quien escribe una frase («quiero un crepe de cuatro quesos») busca lo mismo que quien escribe dos palabras.
   const VACIAS = new Set('a al algo alguna alguno con cual cuales de del dame el en es esa ese eso hay la las lo los me mi muy ni nos o para pero plato plus pon ponme por porfa favor que quiero queremos quisiera se si sin su te tenei teneis tiene tienes tienen un una unas unos y ya'.split(' '));
+  // Palabras con las que se busca una parte de la carta aunque no salgan en el nombre del producto («postres», «bebidas», «zumos»…).
+  const BUSCA_SEC = { dulces: 'dulce postre merienda', salados: 'salado', picar: 'picar picoteo tapa racion compartir', copas: 'copa cubata combinado alcohol', zumos: 'zumo bebida', batidos: 'bebida', calientes: 'bebida caliente', bebidas: 'bebida' };
+  const BUSCA_ID = { 'tercio-mahou': 'cerveza', alhambra: 'cerveza', 'arriaca-ipa': 'cerveza', 'arriaca-rubia': 'cerveza', verdejo: 'vino', ribera: 'vino', 'croissant-dulce': 'croissant cruasan', 'crepe-platano': 'crepe', 'crepe-manzana': 'crepe', 'crepe-almendras': 'crepe' };
+  // «croissants» = «croissant», «cafés» = «café»; y se mira por el principio de la palabra: «dulce» no es «agridulce»
+  const raiz = (w) => (w.length > 2 ? w.replace(/([rnldzjh])es$|([^su])s$/, '$1$2') : w);
+  const casa = (texto, w) => { const r = raiz(w); return r.length < 3 ? texto.includes(` ${r} `) || texto.includes(` ${r}s `) : texto.includes(` ${r}`); };
+  const SIN_NADA = $('#sinResultados').textContent;
   function filtra() {
     const LARGO = 120, escrito = $('#buscar').value; const q = MC.norm(escrito.slice(0, LARGO)); // un texto enorme pegado congelaba la página
     const utiles = q.split(' ').filter((w) => !VACIAS.has(w)); const palabras = utiles.length && !/\bsin\b/.test(q) ? utiles : q.split(' ');
-    const textos = new Map(MC.platos(F).map((p) => [p.id, MC.norm([p.nombre, p.corto, p.desc, ...(p.claves || []), ...(p.etiquetas || []).map((e) => F.etiquetas?.[e]?.txt || '')].join(' '))]));
-    const cuantas = (id) => palabras.filter((w) => textos.get(id).includes(w)).length;
+    const opciones = (p) => (p.grupos || []).flatMap((g) => (MC.grupo(F, g)?.items || []).map((it) => it.nombre));
+    const textos = new Map(MC.platos(F).map((p) => [p.id, ` ${MC.norm([p.nombre, p.corto, p.desc, ...(p.claves || []), ...opciones(p), BUSCA_SEC[p.sec], BUSCA_ID[p.id], ...(p.etiquetas || []).map((e) => F.etiquetas?.[e]?.txt || '')].filter(Boolean).join(' '))} `]));
+    const cuantas = (id) => palabras.filter((w) => casa(textos.get(id), w)).length;
     // si nada lo tiene todo, vale lo que más se acerca, siempre que coincidan dos palabras o más
     // (con una dieta o una alergia de por medio, nunca: enseñaría como válido algo que no lo es)
     const dieta = /\b(sin|gluten|celiac\w*|lactosa|leche|alerg\w*|intoleran\w*|vegan\w*|vegetarian\w*|huevo|frutos|nueces)\b/.test(q); const mejor = q && !dieta && escrito.length <= LARGO ? Math.max(0, ...[...textos.keys()].map(cuantas)) : 0; const pide = mejor >= 2 ? mejor : palabras.length;
@@ -113,7 +121,11 @@
       });
       s.classList.toggle('oculto-busqueda', !n); hay += n;
     });
-    $('#sinResultados').hidden = !q || hay > 0;
+    $('#sinResultados').hidden = $('#buscaAsis').hidden = !q || hay > 0;
+    // quien busca por una alergia: ni «no hay nada con ese nombre» ni una lista que parezca una garantía
+    const alergia = /\b(sin|gluten|celiac\w*|lactosa|alerg\w*|intoleran\w*|trazas|frutos secos)\b/.test(q);
+    $('#sinResultados').textContent = alergia ? 'Para alergias e intolerancias, pide la carta de alérgenos en barra antes de pedir.' : SIN_NADA;
+    $('#cuantosHay').hidden = !q || !hay; $('#cuantosHay').textContent = q && hay ? `${hay} ${hay === 1 ? 'producto' : 'productos'} con «${escrito.trim().slice(0, 40)}»${alergia ? '. Si tienes alergia, pide antes la carta de alérgenos en barra' : ''}` : '';
   }
 
   // ---------------------------------------------------------------- carrito
@@ -218,7 +230,8 @@
   const ficha = $('#ficha');
   let fichaP = null, fichaCant = 1, origenFicha = null;
   const DEFECTO = new Set(['blanco', 'normal', 'sin']);
-  function abreFicha(id, origen) {
+  // previo: lo que ya se le ha dicho al asistente ({ cant, sel, nota }), para no tener que repetirlo en la ficha
+  function abreFicha(id, origen, previo) {
     const p = MC.plato(F, id); if (!p) return;
     fichaP = p; fichaCant = 1; origenFicha = origen || document.activeElement;
     const fo = $('#fichaFoto'); fo.innerHTML = ''; fo.classList.toggle('sin', !p.foto);
@@ -252,7 +265,8 @@
       }
       fs.append(ops); g.append(fs);
     }
-    $('#fichaNota').value = '';
+    $('#fichaNota').value = previo?.nota || '';
+    if (previo) { fichaCant = Math.max(1, Math.min(20, previo.cant || 1)); for (const [gid, ids] of Object.entries(previo.sel || {})) for (const inp of g.querySelectorAll('input')) if (inp.name === `g-${gid}` && ids.includes(inp.value)) inp.checked = true; }
     limpiaFalta();
     const puede = !fh && !p.agotado;
     $('#fichaAnadir').disabled = !puede; $('#fichaMenos').disabled = !puede; $('#fichaMas').disabled = !puede;
@@ -570,11 +584,31 @@
     if (F.coords) $('#mapaIr').href = `https://www.google.com/maps/dir/?api=1&destination=${F.coords[0]},${F.coords[1]}`;
     $('#mapaDir').textContent = `${F.direccion} · ${F.ciudad}`; if (F.zona) $('#mapaZona').textContent = F.zona;
     $('#dTel').href = `tel:+34${String(F.telefono).replace(/\D/g, '')}`; $('#dTel').textContent = F.telefono;
+    $('#pieTel').href = $('#dTel').href; $('#pieTel').textContent = F.telefono; $('#pieDir').textContent = `${F.direccion} · ${F.ciudad}`;
     const panel = $('.demo-franja a'); if (panel && cfg.panel) panel.href = cfg.panel;
   }
   const cab = $('#cab'), portada = $('#inicio');
   if ('IntersectionObserver' in window) new IntersectionObserver(([x]) => cab.classList.toggle('solida', !x.isIntersecting), { rootMargin: '-80px 0px 0px 0px' }).observe(portada);
   $('#buscar').addEventListener('input', filtra);
+  // Con una búsqueda puesta, «Zumos» lleva a una parte escondida y la página se iba arriba del todo: quien toca una sección quiere verla
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href^="#"]'), s = a && a.hash.length > 1 && document.getElementById(a.hash.slice(1));
+    if (!s || !s.closest('.oculto-busqueda')) return;
+    // la carta entera vuelve a aparecer y todo cambia de sitio: se coloca primero (offsetHeight) y se salta sin animación (con ella se pasaba de largo)
+    e.preventDefault(); $('#buscar').value = ''; filtra(); void s.offsetHeight; s.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, true);
+  // Intro dentro de la ficha o de «Mi pedido» cerraba la ventana sin añadir ni enviar nada: ahora guarda la nota y esconde el teclado
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.matches?.('dialog form[method="dialog"] input')) return; e.preventDefault();
+    if (/^(radio|checkbox)$/.test(e.target.type)) e.target.click(); else if (matchMedia('(pointer: coarse)').matches) e.target.blur();
+  });
+  // Intro (o «Buscar» en el teclado del móvil): se esconde el teclado y se va a lo encontrado
+  $('#buscar').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.value.trim()) return; e.preventDefault();
+    const b = $('#cartaBloques .bloque:not(.oculto-busqueda)'); if (!b) return;
+    e.target.blur(); b.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  $('#buscaAsis').addEventListener('click', () => { const x = $('#buscar').value.trim().slice(0, 120); if (window.MCAsistente) window.MCAsistente.abrir(x.split(/\s+/).length > 3 ? x : `¿Tenéis ${x}?`); });
   function abreDesdeHash() { const m = /^#plato-([a-z0-9-]+)$/.exec(location.hash); if (m && MC.plato(F, m[1])) abreFicha(m[1]); }
   window.addEventListener('hashchange', abreDesdeHash);
   // escanear otra vez el QR en la misma pestaña solo cambia lo de detrás de «#»: hay que volver a leer la mesa
