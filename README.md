@@ -51,8 +51,7 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
 - Portada: `img/portada-inicio.webp` + `img/portada.mp4` (ordenador) e `img/portada-movil-inicio.webp` + `img/portada-movil.mp4` (móvil). La
   foto es el primer fotograma del vídeo (Dreamina; montaje en `Vídeos/montaje/bucle.py`). `img/portada.webp` es la imagen al compartir.
 - Bandeja: `img/bandeja-madera.webp` (transparente) e `img/mesa.webp` (la mesa de la confirmación), hechas con GPT; originales en
-  `Proyectos/MentaCanela/Imágenes/gpt/bandeja-perspectiva/`. La bandeja vista desde arriba (`img/bandeja.webp`, `img/plato.webp`) ya no se
-  usa ni se publica (`_config.yml`).
+  `Proyectos/MentaCanela/Imágenes/gpt/bandeja-perspectiva/`.
 - Iconos (GPT): `img/iconos/sec-<parte>.webp` (cabecera de cada parte y saltos) y `img/iconos/al-<alérgeno>.webp` (los 14 del
   reglamento). Se recortan de la hoja con `python ../Imágenes/gpt/recortar_iconos.py <carpeta>`.
 - Alérgenos: un producto los enseña como iconos **solo si el local los marca** en el panel (campo `alergenos`); si no, la web

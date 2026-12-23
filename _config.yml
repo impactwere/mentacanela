@@ -10,7 +10,4 @@ exclude:
   - DEMO-CON-EL-MOVIL.cmd
   - pruebas
   - herramientas
-  - img/portada-movil.webp
-  - img/bandeja.webp
-  - img/plato.webp
   - node_modules

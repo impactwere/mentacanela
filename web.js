@@ -125,6 +125,9 @@
   const claveLinea = (l) => JSON.stringify([l.id, l.sel || {}, l.nota || '']);
   function guardaCarro() { guarda(CARRO, carro); pintaContador(); pintaMas(); }
   function lineasValidas() { return carro.map((l) => ({ l, r: MC.validaLinea(F, l) })); }
+  let enviando = false;
+  /** El botón dice que se paga y cuánto (art. 98.2 de la Ley de Consumidores): «Enviar pedido» no bastaba. */
+  const textoPedir = () => (carro.length ? `Pedir y pagar ${MC.euros(totalCarro())}` : 'Pedir y pagar');
   function totalCarro() { return MC.redondea(lineasValidas().reduce((s, x) => s + (x.r.ok ? x.r.linea.importe : 0), 0)); }
   function pintaContador() {
     const n = carro.reduce((s, l) => s + l.cant, 0);
@@ -413,7 +416,7 @@
     const ah = $('#avisoHorario');
     ah.hidden = e.abierto;
     if (!e.abierto) ah.textContent = `Ahora el local está cerrado${e.abre ? ` (abre ${e.abre})` : ''}. ${enlace.modo === 'supabase' ? 'Podrás pedir cuando abra.' : 'En esta demostración puedes probar el pedido igualmente.'}`;
-    $('#pedidoTotal').textContent = MC.euros(totalCarro());
+    $('#pedidoTotal').textContent = MC.euros(totalCarro()); if (!enviando) $('#pedidoEnviar').textContent = textoPedir();
   }
   function abrePedido() { $('#pedidoError').hidden = true; pintaPedido(); if (!dlgPedido.open) dlgPedido.showModal(); }
   $('#btnPedido').addEventListener('click', abrePedido);
@@ -421,7 +424,6 @@
   $('#irCarta').addEventListener('click', () => { dlgPedido.close(); $('#carta').scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth' }); });
   dlgPedido.addEventListener('click', (e) => { if (e.target === dlgPedido) dlgPedido.close('cancelar'); });
   $('#pagos').addEventListener('change', () => { $('#pagos').classList.remove('falta'); const e = $('#pedidoError'); if (e.textContent === 'Elige cómo vas a pagar') e.hidden = true; });
-  let enviando = false;
   // se guarda por si recarga mientras se envía. Mismo id y código al reintentar el mismo pedido (si el primero llegó y se perdió la respuesta, el panel no lo duplica)
   let intento = lee('mc-intento', null);
   if (intento && !(Date.now() - intento.ts < 15 * 60e3)) { intento = null; guarda('mc-intento', null); } // lleva las notas del pedido: al caducar se borra
@@ -450,7 +452,7 @@
       abrePago(r.pedido.total); return;
     }
     enviando = true;
-    const btn = $('#pedidoEnviar'); const txt = btn.textContent; btn.disabled = true; btn.classList.add('cargando'); btn.textContent = 'Enviando…';
+    const btn = $('#pedidoEnviar'); btn.disabled = true; btn.classList.add('cargando'); btn.textContent = 'Enviando…';
     try {
       const metodo = pagoDemo ? (($('input[name="metodo"]:checked') || {}).value || 'tarjeta') : '';
       const real = enlace.modo === 'supabase', nota = r.pedido.nota || '';
@@ -471,7 +473,7 @@
       if (e && e.motivo) { intento = null; guarda('mc-intento', null); await carga().catch(() => {}); pintaPedido(); err.textContent = `${e.message}.`; }
       else err.textContent = 'No se ha podido enviar el pedido. Comprueba la conexión y vuelve a intentarlo; si sigue fallando, pídeselo al camarero.';
       err.hidden = false;
-    } finally { enviando = false; btn.disabled = false; btn.classList.remove('cargando'); btn.textContent = txt; }
+    } finally { enviando = false; btn.disabled = false; btn.classList.remove('cargando'); btn.textContent = textoPedir(); }
   }
   $('#pedidoEnviar').addEventListener('click', () => enviar(false));
 

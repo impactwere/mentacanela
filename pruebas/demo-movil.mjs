@@ -321,7 +321,7 @@ try {
   await anade(i, 'capuchino'); await abrePedido(i); await i.tap('#pagos input[value="efectivo"]'); await i.tap('#pedidoEnviar');
   const t14 = Date.now();
   ok(await hasta(i, () => /No se ha podido enviar/.test(document.querySelector('#pedidoError').hidden ? '' : document.querySelector('#pedidoError').textContent), null, 10000), `el móvil dice que no se ha enviado, sin quedarse colgado (${((Date.now() - t14) / 1000).toFixed(1)} s)`);
-  ok(await i.$eval('#pedidoEnviar', (b) => !b.disabled && b.textContent === 'Enviar pedido a barra'), 'el botón vuelve a estar listo para reintentar');
+  ok(await i.$eval('#pedidoEnviar', (b) => !b.disabled && /^Pedir y pagar \d+,\d\d.€$/.test(b.textContent)), 'el botón vuelve a estar listo para reintentar');
   await arranca();
   ok(await hasta(pan, () => /Demo con el móvil \(wifi\)/.test(document.querySelector('#conexion').textContent), null, 12000), 'el panel se reconecta solo');
   await espera(1600);

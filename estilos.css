@@ -29,7 +29,6 @@ button { cursor: pointer; }
 .saltar:focus { top: 12px; }
 .ancho { max-width: var(--ancho); margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); }
 h1, h2, h3, h4 { font-family: var(--f-tit); color: var(--cacao); font-weight: 500; letter-spacing: -.01em; margin: 0; }
-.antetitulo { margin: 0 0 .5rem; font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--canela); }
 .titulo { font-size: clamp(1.7rem, 1.2rem + 2vw, 2.6rem); line-height: 1.12; max-width: 24ch; }
 
 /* ---------------------------------------------------------------- franja de demostración y cabecera */
@@ -120,7 +119,6 @@ h1, h2, h3, h4 { font-family: var(--f-tit); color: var(--cacao); font-weight: 50
 
 /* ---------------------------------------------------------------- destacados */
 .destacados { padding: 0 0 clamp(56px, 8vw, 96px); }
-.dest-rejilla { margin-top: 2rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 
 /* ---------------------------------------------------------------- carta */
 .carta { padding: clamp(56px, 8vw, 96px) 0; background: var(--crema2); border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
@@ -171,8 +169,6 @@ h1, h2, h3, h4 { font-family: var(--f-tit); color: var(--cacao); font-weight: 50
 .fila .pr { margin-right: 0; }
 .fila .mas { width: 44px; height: 44px; }
 .bloque.fuera .mas { background: #CFC4B8; }
-.destello { animation: destello 1.6s var(--curva); }
-@keyframes destello { 0%, 60% { box-shadow: 0 0 0 4px rgba(30, 138, 76, .5); } 100% { box-shadow: var(--sombra); } }
 .oculto-busqueda { display: none !important; }
 .nota-alergenos { display: flex; gap: 10px; align-items: flex-start; margin: 28px 0 0; padding: 16px 18px; border-radius: var(--radio-p); background: var(--papel); border: 1px solid var(--linea); color: var(--suave); font-size: .92rem; }
 .nota-alergenos svg { color: var(--canela); margin-top: 2px; }
@@ -197,7 +193,6 @@ h1, h2, h3, h4 { font-family: var(--f-tit); color: var(--cacao); font-weight: 50
 .visita-botones { display: flex; gap: 10px; flex-wrap: wrap; padding: 14px 22px; }
 .opiniones { border-top: 1px solid var(--linea); padding: 16px 22px 20px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
 .opiniones p { margin: 0; flex-basis: 100%; }
-.estrellas { color: #C9A227; letter-spacing: 2px; }
 .opiniones a { font-weight: 600; min-height: 40px; display: inline-flex; align-items: center; }
 
 /* ---------------------------------------------------------------- pie */
@@ -394,7 +389,6 @@ h1, h2, h3, h4 { font-family: var(--f-tit); color: var(--cacao); font-weight: 50
   .menu { display: none; }
   .como-rejilla { grid-template-columns: 1fr; }
   .como-foto { aspect-ratio: 3 / 2; }
-  .dest-rejilla { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
   .visita-rejilla { grid-template-columns: 1fr; }
   .filas { grid-template-columns: 1fr; }
   .pie-in { grid-template-columns: 1fr; }
@@ -591,15 +585,11 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
   .demo-franja p { padding: 6px 12px; }
   .portada { --alto-portada: clamp(184px, 36svh, 380px); }
   .con-mesa .portada { --alto-portada: clamp(162px, 30svh, 280px); }
-  .con-mesa .portada .antetitulo, .con-mesa .portada-botones .boton-sec { display: none; }
+  .con-mesa .portada-botones .boton-sec { display: none; }
   .con-mesa .portada h1 { font-size: clamp(1.7rem, 1.2rem + 3.4vw, 2.1rem); }
   .con-mesa .entradilla { font-size: .98rem; margin: .5rem 0 1rem; }
   .con-mesa .portada-txt { padding-bottom: 26px; }
   /* «Para empezar»: carrusel que se desliza de lado, con la siguiente tarjeta asomando */
-  .dest-rejilla { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 1.2rem -18px 0; padding: 4px 18px 12px; scrollbar-width: none; overscroll-behavior-x: contain; }
-  .dest-rejilla::-webkit-scrollbar { display: none; }
-  .dest-rejilla > .plato { flex: 0 0 74%; scroll-snap-align: start; scroll-margin-left: 18px; }
-  .dest-rejilla .plato-grande .plato-n { font-size: 1.12rem; }
   .destacados { padding-bottom: 40px; }
   .con-mesa .destacados .titulo { font-size: 1.45rem; }
 }
@@ -631,7 +621,6 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
   .tarjetas .plato-pie { gap: 5px; padding-inline: 8px; }
   .tarjetas .plato-pie:has(.menos) .pr small { display: none; }
   .portada-txt { padding: 4px 18px 32px; }
-  .portada .antetitulo { font-size: .76rem; letter-spacing: .075em; margin-bottom: .5rem; }
   .portada h1 { line-height: 1.08; font-size: clamp(1.76rem, 8.5vw, 2.45rem); }
   .entradilla { margin: 12px 0 18px; font-size: 1rem; line-height: 1.47; }
   .portada-botones { gap: 8px; }
@@ -639,9 +628,6 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
   .tarjetas .plato-pie:has(.menos) { flex-wrap: wrap; }
   .con-barra .aviso-flotante.movimiento { bottom: calc(14px + env(safe-area-inset-bottom)); }
   .plato-d, .ficha-alerg { color: #594c41; }
-  .linea.con-foto .linea-ctl { grid-column: 1 / -1; margin-top: 6px; }
-  .linea-ctl { flex-wrap: wrap; }
-  .linea-ctl .quitar { padding: 0 12px; }
   .aviso-flotante { border-radius: 18px; font-size: .9rem; }
   .asis-cab { gap: 4px; padding-inline: 12px; }
   .asis-icono { padding: 0; }
@@ -684,7 +670,6 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
   .cab-in { gap: 6px; padding-inline: 10px; }
   .pildora { font-size: .78rem; }
   .mesa-barra-in { padding-inline: 8px; }
-  .portada .antetitulo { letter-spacing: .045em; }
   .portada-botones .boton { font-size: .95rem; }
   .tarjetas .plato-abre { aspect-ratio: 4 / 3; }
   .tarjetas .plato-pie { flex-wrap: wrap; justify-content: space-between; }
@@ -810,7 +795,7 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
 .total-tx { display: flex; flex-direction: column; line-height: 1.2; }
 .total-tx small { color: var(--suave); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .total b { font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { .plato-b, .bandeja-mas, .pila, .linea { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .linea { transition: none; } }
 @media (max-width: 720px) { .hoja-cab { padding: 16px 10px 10px 18px; } }
 
 /* hoja de pago: métodos con icono y un anillo que gira y se cierra en un visto (simulado) */
