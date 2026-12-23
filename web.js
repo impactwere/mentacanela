@@ -11,8 +11,9 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const cfg = window.MC_CONEXION || { modo: 'local' };
   const enlace = window.MCEnlace.crear(cfg);
-  const lee = (k, d, s = localStorage) => { try { const v = s.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
-  const guarda = (k, v, s = localStorage) => { try { s.setItem(k, JSON.stringify(v)); } catch (_) { /* sin almacenamiento */ } };
+  // el almacén va por su nombre: con las cookies bloqueadas, solo mencionar localStorage ya da error y dejaba la página sin carta
+  const lee = (k, d, s = 'localStorage') => { try { const v = window[s].getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
+  const guarda = (k, v, s = 'localStorage') => { try { window[s].setItem(k, JSON.stringify(v)); } catch (_) { /* sin almacenamiento */ } };
   const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let F = F0;
 
@@ -25,9 +26,9 @@
     const u = new URLSearchParams(location.search).get('mesa');
     if (u !== null) {
       const v = u === 'barra' ? 'barra' : Math.floor(Number(u));
-      if (v === 'barra' || (v >= 1 && v <= 80)) { guarda('mc-mesa', { v, ts: Date.now() }, sessionStorage); return v; }
+      if (v === 'barra' || (v >= 1 && v <= 80)) { guarda('mc-mesa', { v, ts: Date.now() }, 'sessionStorage'); return v; }
     }
-    const s = lee('mc-mesa', null, sessionStorage);
+    const s = lee('mc-mesa', null, 'sessionStorage');
     return s && Date.now() - s.ts < 6 * 3600e3 ? s.v : null;
   }
   let mesa = leeMesa();
@@ -98,7 +99,10 @@
 
   // ---------------------------------------------------------------- carrito
   const CARRO = 'mc-carrito';
-  let carro = lee(CARRO, []).filter((l) => l && l.id && l.cant > 0);
+  const leeCarro = () => { const v = lee(CARRO, []); return (Array.isArray(v) ? v : []).filter((l) => l && typeof l.id === 'string' && l.cant >= 1 && l.cant <= 20).map((l) => Object.assign({}, l, { cant: Math.floor(l.cant), sel: l.sel && typeof l.sel === 'object' ? l.sel : {}, nota: typeof l.nota === 'string' ? l.nota : '' })); };
+  let carro = leeCarro();
+  // otra pestaña del mismo móvil ha cambiado o enviado el pedido: aquí se ve igual y no se manda dos veces
+  window.addEventListener('storage', (e) => { if (e.key !== CARRO || enviando) return; carro = leeCarro(); pintaContador(); pintaMas(); if (dlgPedido.open) pintaPedido(); });
   const claveLinea = (l) => JSON.stringify([l.id, l.sel || {}, l.nota || '']);
   function guardaCarro() { guarda(CARRO, carro); pintaContador(); pintaMas(); }
   function lineasValidas() { return carro.map((l) => ({ l, r: MC.validaLinea(F, l) })); }
@@ -398,7 +402,7 @@
   dlgPedido.addEventListener('click', (e) => { if (e.target === dlgPedido) dlgPedido.close('cancelar'); });
   $('#pagos').addEventListener('change', () => { $('#pagos').classList.remove('falta'); const e = $('#pedidoError'); if (e.textContent === 'Elige cómo vas a pagar') e.hidden = true; });
   let enviando = false;
-  let intento = null; // mismo id y código al reintentar el mismo pedido (si el primero llegó y se perdió la respuesta, el panel no lo duplica)
+  let intento = lee('mc-intento', null); // se guarda por si recarga mientras se envía. Mismo id y código al reintentar el mismo pedido (si el primero llegó y se perdió la respuesta, el panel no lo duplica)
   $('#mesaSelect').addEventListener('change', () => { $('#mesaSelect').removeAttribute('aria-invalid'); const e = $('#pedidoError'); if (e.textContent === 'Elige tu mesa') e.hidden = true; });
   $('#mesaSelect').addEventListener('change', () => { const v = $('#mesaSelect').value, n = carro.reduce((t, l) => t + l.cant, 0); if (n) $('#pedidoResumen').textContent = `${n} ${n === 1 ? 'producto' : 'productos'} · ${v === 'barra' ? 'en la barra' : v ? `mesa ${v}` : 'elige tu mesa'}`; });
   // la cabecera de «Mi pedido» se separa del contenido con una línea solo cuando hay algo debajo
@@ -426,17 +430,22 @@
     const btn = $('#pedidoEnviar'); const txt = btn.textContent; btn.disabled = true; btn.classList.add('cargando'); btn.textContent = 'Enviando…';
     try {
       const metodo = pagoDemo ? (($('input[name="metodo"]:checked') || {}).value || 'tarjeta') : '';
-      const firma = JSON.stringify([r.pedido, pagoDemo, metodo]);
-      if (!intento || intento.firma !== firma) intento = { firma, id: MC.uuid(), codigo: MC.codigo() };
+      const real = enlace.modo === 'supabase', nota = r.pedido.nota || '';
+      const firma = real ? JSON.stringify([r.pedido.mesa, r.pedido.lineas.map((l) => [l.id, l.cant, l.sel, l.nota])]) : JSON.stringify([r.pedido, pagoDemo, metodo]);
+      // en la versión real el id se mantiene aunque cambie el pedido: si el anterior sí llegó, el servidor lo dice en vez de apuntar dos
+      if (!intento || !intento.id || !(Date.now() - intento.ts < 15 * 60e3) || (!real && intento.firma !== firma)) intento = { firma, nota, id: MC.uuid(), codigo: MC.codigo(), ts: Date.now() };
+      const otro = intento.firma !== firma || (nota && nota !== intento.nota);
+      Object.assign(intento, { firma, nota }); guarda('mc-intento', intento);
       const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo, id: intento.id, codigo: intento.codigo }));
-      intento = null;
+      intento = null; guarda('mc-intento', null);
+      if (res.repetido && otro) { err.textContent = `Tu pedido anterior sí llegó a la barra (código ${res.codigo}, ${MC.euros(res.total)}). Lo de ahora no se ha enviado: deja solo lo que quieras añadir y vuelve a enviarlo.`; err.hidden = false; return; }
       ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l, i) => ({ k: `${l.id}-${i}`, id: l.id, cant: l.cant, nombre: l.nombre, eleccion: l.eleccion, importe: l.importe, foto: MC.fotoSel(MC.plato(F, l.id), l.sel) })), ts: Date.now() };
       carro = []; guardaCarro(); $('#pedidoNota').value = '';
-      if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, sessionStorage); pintaMesa(); pintaContador(); }
+      if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, 'sessionStorage'); pintaMesa(); pintaContador(); }
       dlgPedido.close('ok');
       abreConfirmacion();
     } catch (e) {
-      if (e && e.motivo) { intento = null; await carga().catch(() => {}); pintaPedido(); err.textContent = `${e.message}.`; }
+      if (e && e.motivo) { intento = null; guarda('mc-intento', null); await carga().catch(() => {}); pintaPedido(); err.textContent = `${e.message}.`; }
       else err.textContent = 'No se ha podido enviar el pedido. Comprueba la conexión y vuelve a intentarlo; si sigue fallando, pídeselo al camarero.';
       err.hidden = false;
     } finally { enviando = false; btn.disabled = false; btn.classList.remove('cargando'); btn.textContent = txt; }
