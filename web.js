@@ -423,7 +423,7 @@
     else if (REAL) { fija.hidden = false; fija.textContent = 'Para pedir, escanea el QR de tu mesa con la cámara del móvil. Lo que has elegido no se pierde.'; $('#mesaElegir').hidden = true; }
     else { fija.hidden = true; $('#mesaElegir').hidden = false; opcionesMesa(); }
     // pagos disponibles
-    $$('#pagos input').forEach((i) => { const ok = !!(F.pagos || {})[i.value] && !(i.value === 'movil' && enlace.modo === 'supabase'); /* sin pasarela no se ofrece */ i.disabled = !ok; i.closest('.pago').hidden = !ok; if (!ok) i.checked = false; });
+    $$('#pagos input').forEach((i) => { const ok = !!(F.pagos || {})[i.value] && !(i.value === 'movil' && REAL && !pasarela.activa); /* sin pasarela no se ofrece */ i.disabled = !ok; i.closest('.pago').hidden = !ok; if (!ok) i.checked = false; });
     const vp = lineasValidas();
     $('#avisoAlcohol').hidden = !vp.some((x) => x.r.ok && x.r.linea.alcohol);
     const e = MC.estado(F);
@@ -449,7 +449,8 @@
     if (enviando) return;
     const err = $('#pedidoError'); err.hidden = true;
     const mesaElegida = mesa || ($('#mesaSelect').value === 'barra' ? 'barra' : Number($('#mesaSelect').value) || null);
-    const pago = ($('#pagos input:checked') || {}).value || null;
+    if (cobro) { miraCobro(''); return; } // hay un pedido a medio pagar: primero, saber qué ha sido de él
+    let pago = ($('#pagos input:checked') || {}).value || null;
     if (REAL && !mesa && carro.length) { err.textContent = 'Para pedir, escanea el QR de tu mesa con la cámara del móvil. Si no puedes, pídeselo al camarero.'; err.hidden = false; return; }
     const r = MC.validaPedido(F, { mesa: mesaElegida, pago, nota: $('#pedidoNota').value, lineas: carro });
     if (!r.ok) {
@@ -460,11 +461,7 @@
       else if (!pago && carro.length) { const c = $('#pagos'); c.classList.add('falta'); c.closest('fieldset').scrollIntoView({ block: 'start', behavior: reducido() ? 'auto' : 'smooth' }); $('input', c).focus({ preventScroll: true }); }
       return;
     }
-    if (pago === 'movil' && !pagoDemo) {
-      // el cobro real (Redsys) va en un servidor; sin él, en producción no se simula nada (P19)
-      if (enlace.modo === 'supabase') { err.textContent = 'El pago con el móvil aún no está activo. Elige «En efectivo» y paga al camarero.'; err.hidden = false; return; }
-      abrePago(r.pedido.total); return;
-    }
+    if (pago === 'movil' && !pagoDemo && !REAL) { abrePago(r.pedido.total); return; } // en la versión real no se simula nada (P19): se va al banco
     enviando = true;
     const btn = $('#pedidoEnviar'); btn.disabled = true; btn.classList.add('cargando'); btn.textContent = 'Enviando…';
     try {
@@ -476,9 +473,15 @@
       const otro = intento.firma !== firma || (nota && nota !== intento.nota);
       Object.assign(intento, { firma, nota }); guarda('mc-intento', intento);
       const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo, id: intento.id, codigo: intento.codigo, clave: claveMesa }));
+      if (res.repetido && res.esperando && otro) { intento = null; enviando = false; return await enviar(pagoDemo); } // el anterior se iba a pagar con el móvil y la barra no lo ha visto: caduca solo y va el de ahora
+      if (res.repetido && res.esperando && pago !== 'movil') await enlace.pago.aEfectivo(res); // igual, pero ahora lo paga en efectivo: hasta esto la barra no lo ve
+      if (res.repetido && !res.esperando && REAL && !otro) pago = res.pagado ? 'movil' : 'efectivo'; // ya estaba en la barra: no se cobra otra vez
+      const alCobro = REAL && pago === 'movil' && !res.pagado;
       intento = null; guarda('mc-intento', null);
       if (res.repetido && otro) { err.textContent = `Tu pedido anterior sí llegó a la barra (código ${res.codigo}, ${MC.euros(res.total)}). Lo de ahora no se ha enviado: deja solo lo que quieras añadir y vuelve a enviarlo.`; err.hidden = false; return; }
-      ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l, i) => ({ k: `${l.id}-${i}`, id: l.id, cant: l.cant, nombre: l.nombre, eleccion: l.eleccion, importe: l.importe, foto: MC.fotoSel(MC.plato(F, l.id), l.sel) })), ts: Date.now() };
+      ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, cobrado: !!res.pagado, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l, i) => ({ k: `${l.id}-${i}`, id: l.id, cant: l.cant, nombre: l.nombre, eleccion: l.eleccion, importe: l.importe, foto: MC.fotoSel(MC.plato(F, l.id), l.sel) })), ts: Date.now() };
+      // el pedido está guardado, pero la barra no lo ve hasta que el banco confirme el cobro: ni se vacía la bolsa ni se dice «enviado»
+      if (alCobro) { cobro = Object.assign({ id: res.id, token: res.token }, ultimo); guarda(COBRO, cobro); await alBanco(); return; }
       carro = []; guardaCarro(); $('#pedidoNota').value = '';
       if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, 'sessionStorage'); pintaMesa(); pintaContador(); }
       dlgPedido.close('ok');
@@ -515,6 +518,61 @@
     }, q ? 0 : 1200);
   });
 
+  // ---------------------------------------------------------------- pago de verdad (Redsys): la tarjeta se escribe en la página del banco
+  // Quien dice si se ha cobrado es la base de datos, con la firma del banco. La dirección con la que se vuelve («?pago=ok») no se cree.
+  const COBRO = 'mc-cobro', dlgCobro = $('#cobro'); let pasarela = { activa: false }, mirando = 0, turno = 0;
+  let cobro = lee(COBRO, null); if (cobro && !(REAL && cobro.id && Date.now() - cobro.ts < 40 * 60e3)) { cobro = null; guarda(COBRO, null); }
+  const MOTIVO_BANCO = { 101: 'La tarjeta está caducada', 116: 'No hay saldo suficiente', 129: 'El código de seguridad (CVV) no es correcto', 184: 'No se ha confirmado el pago en tu banco', 191: 'La fecha de caducidad no es correcta', 195: 'No se ha confirmado el pago en tu banco', 9915: 'Has cancelado el pago' };
+  function pintaCobro(como, titulo, texto, otra = 'Probar otra vez') {
+    dlgCobro.dataset.como = como; const espera = como !== 'no'; // «espera», «tarda» (se puede cerrar y se sigue mirando) o «no»
+    $('#cobroTitulo').textContent = titulo; $('#cobroSub').textContent = `Pedido ${cobro.codigo} · ${MC.euros(cobro.total)}`; $('#cobroEstado').textContent = texto;
+    $('#cobroProceso').hidden = !espera; $('#cobroPie').hidden = espera; $('#cobroCambia').hidden = como === 'espera'; $('#cobroCambia').textContent = espera ? 'Ver la carta' : 'Cambiar el pedido'; $('#cobroOtra').textContent = otra; $('#cobroEfectivo').hidden = !(F.pagos || {}).efectivo;
+    if (dlgPedido.open) dlgPedido.close('ok'); if (!dlgCobro.open) dlgCobro.showModal();
+  }
+  function cobrado(v) { // ya está en la barra: pagado, o para pagar en efectivo
+    if (!cobro) return; turno++; clearTimeout(mirando); ultimo = Object.assign({}, cobro, { pago: v.pagado ? 'movil' : 'efectivo', cobrado: !!v.pagado, prueba: !!v.prueba, ts: Date.now() }); delete ultimo.token;
+    cobro = null; guarda(COBRO, null); carro = []; guardaCarro(); $('#pedidoNota').value = ''; pintaContador(); if (dlgCobro.open) dlgCobro.close('ok'); abreConfirmacion();
+  }
+  async function alBanco() {
+    turno++; clearTimeout(mirando); pintaCobro('espera', 'Abriendo la página del banco', 'Pagas en la página segura del banco y vuelves aquí.');
+    try {
+      const r = await enlace.pago.abre(cobro); if (r.pagado) { cobrado({ pagado: true }); return; }
+      if (!/^https:\/\/sis(-t)?\.redsys\.es(:25443)?\/sis\/realizarPago$/.test(r.url)) throw new Error('dirección no válida');
+      const f = document.createElement('form'); f.method = 'post'; f.action = r.url; f.hidden = true; for (const [k, v] of Object.entries(r.campos)) { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.append(i); }
+      document.body.append(f); f.submit(); f.remove();
+    } catch (e) { pintaCobro('no', 'No se ha abierto la página del banco', e && e.motivo ? `${e.message}.` : 'Comprueba la conexión y prueba otra vez. No se ha cobrado nada.'); }
+  }
+  /** Al volver del banco (o al volver a abrir la carta con un pedido a medio pagar): pregunta hasta saber si se ha cobrado, también con el «sin pagar» a la vista. */
+  function miraCobro(dice) {
+    if (!cobro) return; const t0 = Date.now(), yo = ++turno; let dicho = ''; clearTimeout(mirando);
+    const di = (clave, ...que) => { if (dicho !== clave) { dicho = clave; pintaCobro(...que); } }; // solo cuando cambia: ni se mueve el foco ni se lee dos veces
+    const pregunta = async () => {
+      let v = null; try { v = await enlace.pago.mira(cobro); } catch (_) { /* sin red: se vuelve a preguntar */ }
+      if (!cobro || yo !== turno) return; const van = Date.now() - t0, banco = (v && v.banco) || {};
+      if (v && v.esperando === false) { cobrado(v); return; }
+      if (banco.estado === 'denegado') di('denegado', 'no', 'No se ha cobrado', `${MOTIVO_BANCO[Number(banco.respuesta)] || 'El banco no lo ha autorizado'}. Tu pedido aún no ha llegado a la barra.`);
+      else if (v && !banco.estado) di('sin', 'no', 'Tu pedido está sin pagar', 'Aún no ha llegado a la barra. Puedes pagarlo ahora o en efectivo.', 'Pagar ahora');
+      else if (v && dice !== 'ok' && van > 8000) di('sin', 'no', dice === 'ko' ? 'No se ha cobrado' : 'Tu pedido está sin pagar', 'Aún no ha llegado a la barra. Si acabas de pagar, espera un momento: se sigue comprobando. Si no, págalo ahora o en efectivo.', 'Pagar ahora'); // el aviso del banco puede tardar
+      else if (van > 45000) di(v ? 'tarda' : 'red', 'tarda', v ? 'El banco aún no lo ha confirmado' : 'No se puede comprobar el pago', `${v ? '' : 'No hay conexión. '}Si ya has pagado, no pagues otra vez: enseña el pedido ${cobro.codigo} en la barra y lo miran contigo. Aquí se sigue comprobando.`);
+      mirando = setTimeout(pregunta, van > 45000 || dicho ? 5000 : 1500);
+    };
+    pintaCobro('espera', 'Comprobando tu pago', 'Tarda unos segundos. No cierres esta página.'); pregunta();
+  }
+  if (REAL) {
+    enlace.pago.estado().then((p) => { pasarela = { activa: p.activa === true, prueba: p.prueba === true }; $('#pagos input[value=movil]').closest('.pago').querySelector('small').textContent = pasarela.prueba ? 'PRUEBA: no se cobra nada.' : 'Pagas ahora, en la página segura del banco.'; if (dlgPedido.open) pintaPedido(); }).catch(() => {});
+    $('#cobroOtra').addEventListener('click', alBanco);
+    $('#cobroEfectivo').addEventListener('click', async () => { const b = $('#cobroEfectivo'); b.disabled = true; try { cobrado(await enlace.pago.aEfectivo(cobro)); } catch (e) { $('#cobroEstado').textContent = e && e.motivo ? `${e.message}.` : 'No se ha podido enviar. Comprueba la conexión y vuelve a pulsar.'; } b.disabled = false; });
+    $('#cobroCambia').addEventListener('click', () => { if (dlgCobro.dataset.como === 'tarda') { dlgCobro.close('luego'); return; } turno++; clearTimeout(mirando); cobro = null; guarda(COBRO, null); dlgCobro.close('cancelar'); abrePedido(); }); // ese pedido no llega a la barra: caduca solo
+    dlgCobro.addEventListener('cancel', (e) => e.preventDefault()); // Esc o «atrás» no dejan a nadie sin saber si ha pagado
+    const q = new URLSearchParams(location.search), dice = q.get('pago');
+    if (dice) { // el banco puede devolver el resultado firmado en la dirección: vale por si su aviso se retrasa. Y la dirección se limpia
+      const campos = {}; for (const k of ['Ds_SignatureVersion', 'Ds_MerchantParameters', 'Ds_Signature']) if (q.get(k)) campos[k] = q.get(k);
+      if (campos.Ds_Signature) enlace.pago.vuelta(campos).catch(() => {}); history.replaceState(null, '', location.pathname);
+    }
+    if (cobro) setTimeout(() => miraCobro(dice === 'ok' ? 'ok' : dice === 'ko' ? 'ko' : ''), 0);
+    window.addEventListener('pageshow', (e) => { if (e.persisted && cobro) miraCobro(''); }); // «atrás» desde el banco: la página vuelve como estaba
+  }
+
   // ---------------------------------------------------------------- confirmación: el pedido ha llegado a la barra
   // Solo se enseña cuando el canal ha aceptado el pedido (si no, enviar() ya ha dicho que no ha salido).
   const dlgOk = $('#confirmacion');
@@ -535,7 +593,7 @@
     });
     $('#okHora').textContent = `Enviado a las ${new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(new Date(p.ts))}`;
     $('#okTotal').textContent = MC.euros(p.total);
-    $('#okPago').textContent = p.pago === 'movil'
+    $('#okPago').textContent = p.cobrado ? (p.prueba ? 'Pago de prueba: el banco lo ha aceptado, pero no se ha cobrado nada.' : 'Ya está pagado: el banco lo ha confirmado.') : p.pago === 'movil'
       ? `Pago simulado con ${METODOS[p.metodo] || 'el móvil'}: es una demostración, no se ha cobrado nada.`
       : p.mesa === 'barra' ? 'Pagas en efectivo en la barra al recogerlo.' : 'Pagas en efectivo al camarero cuando te lo traiga.';
     $('#okCartel').textContent = p.mesa === 'barra' ? 'Barra' : String(p.mesa); $('#okCartelT').hidden = p.mesa === 'barra';

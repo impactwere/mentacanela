@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self' https://pcoylwdfytixtczsryol.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self' https://pcoylwdfytixtczsryol.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://sis.redsys.es https://sis-t.redsys.es:25443; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MentaCanela · Café bar y tetería en Guadalajara</title>
 <meta name="description" content="Carta de MentaCanela en la calle San Roque de Guadalajara: tés, desayunos, tartas caseras y crepes. Prueba la carta por QR con pedidos y pagos simulados.">
@@ -276,6 +276,22 @@
         <button class="boton boton-principal boton-ancho" type="button" id="pagoConfirmar">Pagar (simulado)</button>
       </div>
     </div>
+  </div>
+</dialog>
+
+<!-- pago de verdad (versión real): al ir al banco y al volver -->
+<dialog class="hoja hoja-pago" id="cobro" aria-labelledby="cobroTitulo" aria-describedby="cobroEstado">
+  <div class="hoja-in">
+    <header class="hoja-cab"><div class="hoja-cab-tx"><h3 class="hoja-titulo" id="cobroTitulo">Tu pago</h3><p class="hoja-cab-sub" id="cobroSub"></p></div></header>
+    <div class="hoja-cuerpo">
+      <div class="pago-proceso" id="cobroProceso" aria-hidden="true"><span class="pago-anillo"><svg viewBox="0 0 52 52"><circle class="pista" cx="26" cy="26" r="22"/><circle class="arco" cx="26" cy="26" r="22"/></svg></span></div>
+      <p class="cobro-estado" id="cobroEstado" role="status"></p>
+      <button class="enlace-boton" type="button" id="cobroCambia">Cambiar el pedido</button>
+    </div>
+    <div class="hoja-pie" id="cobroPie"><div class="pie-fila">
+      <button class="boton boton-sec" type="button" id="cobroEfectivo">Pagar en efectivo</button>
+      <button class="boton boton-principal boton-ancho" type="button" id="cobroOtra">Probar otra vez</button>
+    </div></div>
   </div>
 </dialog>
 

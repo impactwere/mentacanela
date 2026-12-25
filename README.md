@@ -69,7 +69,7 @@ python pruebas/servidor.py . 8795
 node pruebas/nucleo.test.mjs                                           # 44 comprobaciones de precios, horario y validación
 CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" node pruebas/pedido.mjs http://127.0.0.1:8795   # recorrido completo (38)
 CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" node pruebas/demo-movil.mjs   # demo con el móvil de punta a punta: arranca la demo, varios móviles piden y todo llega al panel (66)
-CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" node pruebas/asistente-casos.mjs [url] [1/2]   # 86 conversaciones simuladas, incluidas 52 probadas en móvil a las 10:15 y a las 21:00
+CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" node pruebas/asistente-casos.mjs [url] [1/2]   # 202 conversaciones simuladas, incluidas 52 probadas en móvil a las 10:15 y a las 21:00
 CHROME="..." node pruebas/conversa.mjs conversaciones.json [--movil] [--hora 10:15]   # para simular conversaciones nuevas (salida JSON)
 CHROME=… node pruebas/barrido.mjs http://127.0.0.1:8795 --anchos 320,390,768,1366
 node pruebas/revisar.mjs .
@@ -91,10 +91,10 @@ texto del visitante siempre como texto (W0006) · opiniones solo como enlace a G
 - **Teléfono**: Facebook y Repsol dicen 949 87 33 04; Google, 949 41 13 57. La web usa el primero.
 - **Número de mesas** (puesto 12) y si quieren QR también en la barra.
 - Qué bebida entra en el desayuno con tarta, variedades de té, qué es vegano.
-- **Pago con el móvil**: para cobrar de verdad hace falta su TPV virtual (Redsys, como en AJ7) y un servidor; hasta entonces en
-  producción solo efectivo (la base de datos rechaza «móvil»).
+- **Pago con el móvil**: el programa está hecho (función «pago» de Supabase, en el repositorio del panel). Para cobrar de verdad falta que el
+  local contrate su TPV virtual (Redsys) con su banco; hasta entonces en producción solo efectivo. Cómo se enciende: `PANEL.md` del panel.
 - **Epos Now** (su TPV): se puede mandar cada pedido a su TPV con la API de Epos Now (crear transacción). Necesita que creen un
-  «API Device» en Back Office → Web Integrations y nos pasen la clave. Mientras, el panel funciona en cualquier navegador,
-  también en la pantalla del propio TPV.
+  «API Device» en Back Office → Web Integrations y nos pasen la clave. Mientras, el panel funciona en cualquier navegador
+  y, en la pantalla del propio TPV, con la app de Android (`APP_mentacanela-app`).
 - Documentar autorizaciones para fotos, imágenes del local y reseñas antes de incorporarlas.
 - Fotos reales de sus productos para sustituir las generadas de la carta.

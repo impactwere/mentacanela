@@ -204,7 +204,7 @@ try {
   const c7 = await comanda(pan, o1.codigo);
   ok(c7 && c7.estado === 'servido' && /cobrado/.test(c7.pago), `queda servido y cobrado (${c7 && c7.pago})`);
   ok(!(await a.$eval('#confirmacion', (d) => d.open)) && !(await a.$eval('#toast', (t) => !t.hidden && /preparando|servido/i.test(t.textContent))), 'el móvil no recibe avisos de estado (ya no hay seguimiento)');
-  const anular = await pan.evaluate(() => { let txt = ''; const o = window.confirm; window.confirm = (t) => { txt = t; return false; }; const b = [...document.querySelectorAll('#p-comandas .com-acciones button')].find((x) => x.textContent === 'Anular'); if (b) b.click(); window.confirm = o; return txt; });
+  await espera(600); const anular = await pan.evaluate(() => { let txt = ''; const o = window.confirm; window.confirm = (t) => { txt = t; return false; }; const b = [...document.querySelectorAll('#p-comandas .com-acciones button')].find((x) => x.textContent === 'Anular'); if (b) b.click(); window.confirm = o; return txt; });
   ok(anular && !/cliente verá/.test(anular), `al anular no promete que el cliente lo verá («${anular}»)`);
 
   // ================================================================ 8. el panel recarga la página
