@@ -833,6 +833,10 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
 .hoja-pago.aceptado #pagoConfirmar:disabled { background: var(--menta-osc); color: #fff; cursor: default; }
 .boton-sec:disabled { opacity: .45; cursor: not-allowed; }
 .hoja-pago .pago-estado { text-wrap: balance; }
+/* pago de verdad: ida y vuelta al banco */
+#cobro:focus { outline: none; }
+.cobro-estado { margin: 4px 0 10px; text-wrap: pretty; } [data-como="espera"] .cobro-estado { text-align: center; margin-top: 12px; }
+.enlace-boton { min-height: 44px; padding: 0; border: 0; background: none; color: var(--menta-osc); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* móviles estrechos: el nombre usa todo el ancho y el precio con la cantidad van debajo */
 @media (max-width: 360px) {
   .linea.con-foto { grid-template-columns: 48px 1fr; column-gap: 12px; row-gap: 8px; align-items: start; }

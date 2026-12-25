@@ -105,8 +105,9 @@
   const SEP = /,|\.| y | e | mas | ademas | tambien | otro | otra | luego | para mi | para el | para ella /;
   const OTRO_MAS = new RegExp(`${SEP.source}| (?:${CUANTOS}) `); // otra cifra empieza otra cosa: «dos tostadas, una de jamón…»
   /** Entre varios productos que encajan: fuera de hora no cuenta el desayuno; si quedan la versión de desayuno y la de carta, se pregunta. */
-  function afina(l) {
-    const ok = l.filter((p) => !MC.fueraDeHora(p));
+  const vale = (p, t) => !MC.fueraDeHora(p) || (p.sec === 'desayunos' && /\bdesayunos?\b/.test(t)); // si dice «desayuno», es ese aunque ya no sea la hora
+  function afina(l, t) {
+    const ok = l.filter((p) => vale(p, t));
     return ok.length ? ok : l;
   }
   /** «tres cafés: uno solo, uno con leche y un cortado», «dos tostadas, una de jamón y otra de tomate»: se repite el producto en cada parte. */
@@ -148,7 +149,7 @@
       if (!contenido.length) continue;
       const base = h.clave.split(' ').filter((w) => !VACIAS.has(w));
       let mejor = [], nota = -1e9;
-      const ahoraSi = PLATOS.filter((p) => !MC.fueraDeHora(p) && TOK.get(p.id) && base.every((w) => TOK.get(p.id).has(w)) && contenido.some((w) => TOK.get(p.id).has(w)));
+      const ahoraSi = PLATOS.filter((p) => vale(p, t) && TOK.get(p.id) && base.every((w) => TOK.get(p.id).has(w)) && contenido.some((w) => TOK.get(p.id).has(w)));
       for (const p of (ahoraSi.length ? ahoraSi : PLATOS)) {
         const tk = TOK.get(p.id);
         if (!base.every((w) => tk.has(w))) continue;
@@ -160,7 +161,7 @@
       }
       if (!mejor.length || (mejor.length === h.platos.length && mejor.every((p) => h.platos.includes(p)))) continue;
       // se queda con lo que usa más palabras; la versión de desayuno y la de carta (si las dos valen) van juntas para preguntar
-      let l = afina(mejor);
+      let l = afina(mejor, t);
       const des = l.filter((p) => p.sec === 'desayunos'), otros = l.filter((p) => p.sec !== 'desayunos');
       if (des.length && !otros.length) {
         const gemelo = PLATOS.find((p) => p.sec !== 'desayunos' && base.every((w) => TOK.get(p.id).has(w)) && contenido.every((w) => TOK.get(p.id).has(w)));
@@ -171,7 +172,7 @@
       h.platos = l; const viejaJ = h.j; h.j = Math.max(h.j, fin);
       for (const o of res) if (o !== h && o.i >= viejaJ && o.i < h.j) o.borrado = true;
     }
-    let lista = res.filter((h) => !h.borrado).map((h) => Object.assign(h, { platos: h.platos.length > 1 ? afina(h.platos) : h.platos }));
+    let lista = res.filter((h) => !h.borrado).map((h) => Object.assign(h, { platos: h.platos.length > 1 ? afina(h.platos, t) : h.platos }));
     // «sorbete con vodka», «cookie con helado», «tortitas con nata»: lo de detrás es una opción del mismo producto, no otro producto
     lista = lista.filter((h, n) => {
       const prev = lista[n - 1]; if (!prev || prev.platos.length !== 1 || h.explicita) return true;
