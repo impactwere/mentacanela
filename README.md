@@ -14,14 +14,14 @@ Es una **demostración**: la franja de arriba lo dice, la página lleva `noindex
 1. Cada mesa tiene un QR (se imprimen desde el panel) que abre `…/mentacanela/?mesa=N`. En la versión real lleva además la clave de esa mesa (`#k=…`) y sin ella no se puede pedir; en la demo, no.
 2. El cliente añade productos (con sus opciones: pan, bebida, marca de ginebra, ingredientes…), elige cómo paga y envía.
 3. El pedido llega al panel al momento con la mesa, lo pedido, las notas y el total **recalculado con la carta**.
-4. El panel lo pasa a «Preparando» y «Servido», y el cliente lo ve en su móvil. El cobro en efectivo se marca en el panel.
+4. En el panel, «Listo» lo quita de las comandas y «Cobrar» lo cierra. Al cliente no le llegan avisos de estado.
 
 `conexion.js` decide por dónde viajan los datos (lo lee `enlace.js`):
 
 | modo | para qué | cómo |
 |---|---|---|
 | `local` (predeterminado) | demostración | Carta y panel en dos pestañas del mismo origen y perfil. Las pestañas comparten eventos por BroadcastChannel y almacenamiento local. Al leer el historial se descartan eventos de más de 12 horas. **Solo datos ficticios.** |
-| `red` | demo con el móvil | `DEMO-CON-EL-MOVIL.cmd` (o `python pruebas/demo-movil.py`): el PC sirve la carta y el panel en la wifi de casa y les da su propio `/api/eventos`, en memoria. El panel tiene la pestaña «Probar con el móvil»: eliges la mesa, escaneas su QR, pides y pagas (simulado) y el pedido sale en «Comandas». No sale nada a internet; al cerrar se borra. **Solo datos ficticios.** |
+| `red` | demo con el móvil | `DEMO-CON-EL-MOVIL.cmd` (o `python pruebas/demo-movil.py`): el PC sirve la carta y el panel en la wifi de casa y les da su propio `/api/eventos`, en memoria. El panel tiene, en Ajustes, «Probar con el móvil»: eliges la mesa, escaneas su QR, pides y pagas (simulado) y el pedido sale en «Comandas». No sale nada a internet; al cerrar se borra. **Solo datos ficticios.** |
 | `supabase` | producción | la web crea pedidos con `crear_pedido` (el servidor recalcula precios), el panel entra con contraseña + código de 6 cifras. Ver `PANEL.md` del panel. |
 
 ## Archivos

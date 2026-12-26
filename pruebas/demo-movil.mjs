@@ -92,7 +92,7 @@ async function pide(m, ids, opciones) { for (const id of ids) await anade(m, id)
 
 // ------------------------------------------------------------------ lo que ve el panel
 const comanda = (pan, codigo, ms = 6000) => hasta(pan, (c) => {
-  const a = [...document.querySelectorAll('#p-comandas article.comanda')].filter((x) => x.querySelector('.com-cod')?.textContent === `#${c}`);
+  const a = [...document.querySelectorAll('article.comanda')].filter((x) => x.querySelector('.com-cod')?.textContent === `#${c}`);
   if (!a.length) return null;
   const x = a[0];
   return { n: a.length, mesa: x.querySelector('.com-mesa').textContent, estado: x.dataset.estado, total: x.querySelector('.com-total').textContent, pago: [...x.querySelectorAll('.com-pie .pago')].map((s) => s.textContent).join(' | '),
@@ -100,7 +100,7 @@ const comanda = (pan, codigo, ms = 6000) => hasta(pan, (c) => {
 }, codigo, ms);
 const cuantos = (pan) => pan.evaluate(() => window.MCPanel.pedidos.size);
 async function pulsaEnComanda(pan, codigo, texto) {
-  return pan.evaluate((c, t) => { const a = [...document.querySelectorAll('#p-comandas article.comanda')].find((x) => x.querySelector('.com-cod')?.textContent === `#${c}`); const b = a && [...a.querySelectorAll('.com-acciones button')].find((y) => y.textContent === t); if (!b) return false; b.click(); return true; }, codigo, texto);
+  return pan.evaluate((c, t) => { const a = [...document.querySelectorAll('article.comanda')].find((x) => x.querySelector('.com-cod')?.textContent === `#${c}`); const b = a && [...a.querySelectorAll('.com-acciones button')].find((y) => y.textContent === t); if (!b) return false; b.click(); return true; }, codigo, texto);
 }
 /** El total que enseña el panel es el recalculado con la carta (no el que manda el móvil). */
 async function totalCuadra(pan, codigo) {
@@ -111,11 +111,10 @@ try {
   // ================================================================ 1. el panel en el PC
   titulo('1. Panel en el ordenador (por la IP de la wifi)');
   const pan = await pagina('panel', `${BASE}/panel/`);
-  ok(/Demo con el móvil/.test(await pan.$eval('#v-demo', (e) => e.textContent)) && !/Solo verás pruebas hechas en este navegador/.test(await pan.$eval('#v-demo', (e) => e.textContent)), 'la entrada explica la demo con el móvil (no «solo este navegador»)');
-  await pan.click('#b-demo'); await espera(1200);
-  ok(!(await pan.$eval('#v-app', (e) => e.hidden)), 'entra en el panel');
+  await espera(1200);
+  ok(await pan.$eval('#p-comandas', (e) => e.getClientRects().length > 0), 'se abre directamente en las comandas');
   ok(await hasta(pan, () => /Demo con el móvil \(wifi\)/.test(document.querySelector('#conexion').textContent), null, 7000), 'estado de conexión: «Demo con el móvil (wifi)»');
-  await pan.click('[data-pestana="movil"]'); await espera(400);
+  await pan.click('[data-pestana="ajustes"]'); await pan.click('[data-pestana="movil"]'); await espera(400);
   await pan.select('#probarMesa', '4'); await espera(200);
   const qr4 = await pan.$eval('#probarURL', (e) => e.textContent);
   ok(qr4 === `${BASE}/?mesa=4`, `el QR de la mesa 4 lleva la IP de la wifi (${qr4})`);
@@ -135,7 +134,7 @@ try {
   ok(c1 && c1.n === 1, `llega al panel una sola vez (#${o1?.codigo})`);
   ok(c1 && c1.mesa === 'Mesa 4' && c1.lineas.length === 3, `con su mesa y sus 3 líneas (${c1?.lineas?.join(' / ')})`);
   ok(c1 && c1.total === o1.total, `el total coincide: móvil ${o1?.total}, panel ${c1?.total}`);
-  ok(c1 && /sin azúcar/.test(c1.nota) && /Efectivo · por cobrar/.test(c1.pago) && !c1.alerta, 'nota, «Efectivo · por cobrar» y sin alerta de precio');
+  ok(c1 && /sin azúcar/.test(c1.nota) && /Por cobrar/.test(c1.pago) && !c1.alerta, 'nota, «Por cobrar» y sin alerta de precio');
   ok(await totalCuadra(pan, o1?.codigo), 'el panel recalcula el total con su carta y cuadra');
   await cierraOk(a);
   ok((await a.evaluate(() => window.MCWeb.carro().length)) === 0, 'el carrito del móvil queda vacío');
@@ -194,17 +193,17 @@ try {
   await foto(pan, '06-panel-comandas');
 
   // ================================================================ 7. estados en el panel
-  titulo('7. El local mueve el pedido: preparar → servido → cobrado');
-  ok(await pulsaEnComanda(pan, o1.codigo, 'Empezar a preparar'), 'pulsa «Empezar a preparar»');
-  ok(await hasta(pan, (c) => [...window.MCPanel.pedidos.values()].find((x) => x.codigo === c)?.estado === 'preparando', o1.codigo, 3000), 'pasa a «Preparando»');
+  titulo('7. El local mueve el pedido: listo → cobrado');
+  ok(await pulsaEnComanda(pan, o1.codigo, 'Listo'), 'pulsa «Listo»');
+  ok(await hasta(pan, (c) => [...window.MCPanel.pedidos.values()].find((x) => x.codigo === c)?.estado === 'servido', o1.codigo, 3000), 'pasa a «Listos»');
   // se espera a que cada botón esté, no un tiempo fijo; y antes, como una persona: el panel ignora a propósito un segundo toque antes de 0,45 s
   const pulsaCuandoSalga = async (texto) => { await espera(600); for (let i = 0; i < 40; i++) { if (await pulsaEnComanda(pan, o1.codigo, texto)) return true; await espera(150); } return false; };
-  ok(await pulsaCuandoSalga('Servido'), 'pulsa «Servido»'); ok(await pulsaCuandoSalga('Cobrado en efectivo'), 'pulsa «Cobrado en efectivo»');
-  await hasta(pan, (c) => /cobrado/.test([...document.querySelectorAll('#p-comandas article.comanda')].find((x) => x.querySelector('.com-cod')?.textContent === `#${c}`)?.textContent || ''), o1.codigo, 5000);
+  await pan.click('[data-pestana="listos"]'); ok(await pulsaCuandoSalga('Cobrar'), 'pulsa «Cobrar»');
+  await hasta(pan, (c) => /Cobrado/.test([...document.querySelectorAll('article.comanda')].find((x) => x.querySelector('.com-cod')?.textContent === `#${c}`)?.textContent || ''), o1.codigo, 5000);
   const c7 = await comanda(pan, o1.codigo);
-  ok(c7 && c7.estado === 'servido' && /cobrado/.test(c7.pago), `queda servido y cobrado (${c7 && c7.pago})`);
+  ok(c7 && c7.estado === 'servido' && /Cobrado/.test(c7.pago), `queda listo y cobrado (${c7 && c7.pago})`);
   ok(!(await a.$eval('#confirmacion', (d) => d.open)) && !(await a.$eval('#toast', (t) => !t.hidden && /preparando|servido/i.test(t.textContent))), 'el móvil no recibe avisos de estado (ya no hay seguimiento)');
-  await espera(600); const anular = await pan.evaluate(() => { let txt = ''; const o = window.confirm; window.confirm = (t) => { txt = t; return false; }; const b = [...document.querySelectorAll('#p-comandas .com-acciones button')].find((x) => x.textContent === 'Anular'); if (b) b.click(); window.confirm = o; return txt; });
+  await espera(600); const anular = await pan.evaluate(() => { document.querySelector('.comanda:not(.fila) .com-mas').click(); const b = (t) => [...document.querySelectorAll('#cmBotones button')].find((x) => x.textContent === t); b('Anular el pedido').click(); const txt = document.querySelector('#cmAviso').textContent; b('No, dejarlo').click(); document.querySelector('#dlgComanda').close(); return txt; });
   ok(anular && !/cliente verá/.test(anular), `al anular no promete que el cliente lo verá («${anular}»)`);
 
   // ================================================================ 8. el panel recarga la página

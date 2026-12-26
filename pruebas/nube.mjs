@@ -52,14 +52,14 @@ async function pide(m, ids, { pago = 'efectivo', nota = '' } = {}) {
   return r;
 }
 const comanda = (pan, c) => hasta(pan, (c) => {
-  const x = [...document.querySelectorAll('#p-comandas article.comanda')].filter((a) => a.querySelector('.com-cod')?.textContent === `#${c}`);
+  const x = [...document.querySelectorAll('article.comanda')].filter((a) => a.querySelector('.com-cod')?.textContent === `#${c}`);
   return x.length ? { n: x.length, mesa: x[0].querySelector('.com-mesa').textContent, pago: x[0].querySelector('.com-pie')?.textContent || '', lineas: x[0].querySelectorAll('.com-lineas li').length, alerta: x[0].querySelector('.com-alerta')?.textContent || '' } : null;
 }, c, 15000);
 
 try {
   console.log(`Web: ${WEB}\nPanel: ${PANEL}\n`);
   const pan = await pagina('panel', PANEL, false);
-  await pan.click('#b-demo'); await espera(1500);
+  await espera(1500);
   ok(await hasta(pan, () => /Demo en internet/.test(document.querySelector('#conexion').textContent)), 'el panel dice «Demo en internet»');
   const mov = await pagina('móvil', `${WEB}?mesa=${MESA}`, true);
   const ids = await mov.evaluate(() => [...document.querySelectorAll('[data-anade]')].filter((b) => !b.disabled && b.offsetParent).map((b) => b.dataset.anade));
@@ -75,7 +75,7 @@ try {
   ok(c2 && /simulad/i.test(c2.pago), 'el panel lo marca como pago simulado', JSON.stringify(c2));
   // un segundo ordenador que abre el panel más tarde ve los mismos pedidos (vienen de la base, no del navegador)
   const pan2 = await pagina('panel 2', PANEL, false);
-  await pan2.click('#b-demo'); await espera(1500);
+  await espera(1500);
   ok(r1 && await comanda(pan2, r1.codigo), 'otro ordenador que abre el panel después también lo ve');
   ok(!errores.length, 'sin errores en consola', errores.join(' | '));
 } catch (e) { mal++; console.log(`  ✗ se ha parado: ${e.message}`); }
