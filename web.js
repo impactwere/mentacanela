@@ -109,8 +109,9 @@
     const textos = new Map(MC.platos(F).map((p) => [p.id, ` ${MC.norm([p.nombre, p.corto, p.desc, ...(p.claves || []), ...opciones(p), BUSCA_SEC[p.sec], BUSCA_ID[p.id], ...(p.etiquetas || []).map((e) => F.etiquetas?.[e]?.txt || '')].filter(Boolean).join(' '))} `]));
     const cuantas = (id) => palabras.filter((w) => casa(textos.get(id), w)).length;
     // si nada lo tiene todo, vale lo que más se acerca, siempre que coincidan dos palabras o más
+    // («cerveza nachos» son dos productos: si todas las palabras existen por separado, salen los de cada una)
     // (con una dieta o una alergia de por medio, nunca: enseñaría como válido algo que no lo es)
-    const dieta = /\b(sin|gluten|celiac\w*|lactosa|leche|alerg\w*|intoleran\w*|vegan\w*|vegetarian\w*|huevo|frutos|nueces)\b/.test(q); const mejor = q && !dieta && escrito.length <= LARGO ? Math.max(0, ...[...textos.keys()].map(cuantas)) : 0; const pide = mejor >= 2 ? mejor : palabras.length;
+    const dieta = /\b(sin|gluten|celiac\w*|lactosa|leche|alerg\w*|intoleran\w*|vegan\w*|vegetarian\w*|huevo|frutos|nueces)\b/.test(q); const mejor = q && !dieta && escrito.length <= LARGO ? Math.max(0, ...[...textos.keys()].map(cuantas)) : 0; const pide = mejor >= 2 ? mejor : q && !dieta && palabras.length > 1 && palabras.every((w) => w.length > 2 && [...textos.values()].some((x) => casa(x, w))) ? 1 : palabras.length;
     let hay = 0;
     $$('#cartaBloques .bloque').forEach((s) => {
       let n = 0;

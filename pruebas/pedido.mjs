@@ -76,6 +76,8 @@ try {
   for (const [q, si, no] of [['postres', 'red-velvet', 'nachos'], ['dulce', 'gofre', 'nachos'], ['bebidas', 'refrescos', 'red-velvet'], ['zumos', 'vitamina-naranja', 'red-velvet'], ['vinos', 'verdejo', 'gofre'], ['croissants', 'croissant-dulce', 'red-velvet'], ['cafés', 'cafe', 'nachos'], ['mandarina', 'batido-clasico', 'nachos']]) {
     const r = await busca(q); ok(r.includes(si) && !r.includes(no), `el buscador encuentra «${q}» (${r.length})`, r.slice(0, 6).join(', '));
   }
+  const dos = await busca('cerveza nachos'); ok(dos.includes('nachos') && dos.includes('alhambra') && !dos.includes('red-velvet'), `dos productos a la vez salen los dos (${dos.join(', ')})`);
+  const uno = await busca('manzanilla magdalena'); ok(!uno.length, 'si uno de los dos no existe, no hace como que sí', uno.join(', '));
   await busca('postres'); ok(/^17 productos con «postres»$/.test(await cli.$eval('#cuantosHay', (x) => x.innerText.trim())), 'dice cuántos ha encontrado');
   await busca('alérgenos'); ok(/carta de alérgenos en barra/.test(await cli.$eval('#sinResultados', (x) => (x.hidden ? '' : x.innerText))), 'buscar «alérgenos» dice dónde está esa información');
   await busca('sin gluten'); ok(/^2 productos.*pide antes la carta de alérgenos/.test(await cli.$eval('#cuantosHay', (x) => x.innerText.trim())), '«sin gluten» no lo da por seguro');
