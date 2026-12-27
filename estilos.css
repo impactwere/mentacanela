@@ -34,7 +34,7 @@ h1, h2, h3, h4 { font-family: var(--f-tit); color: var(--cacao); font-weight: 50
 /* ---------------------------------------------------------------- franja de demostración y cabecera */
 .demo-franja { background: var(--cacao); color: #F6EEE3; font-size: .82rem; text-align: center; }
 .demo-franja p { margin: 0 auto; padding: 7px 16px; max-width: var(--ancho); }
-.demo-franja a { color: #fff; font-weight: 600; }
+.demo-franja a { display: inline-block; padding-block: 4px; margin-block: -4px; color: #fff; font-weight: 600; }
 .cab { position: sticky; top: 0; z-index: 40; background: rgba(251, 247, 240, .94); border-bottom: 1px solid transparent; transition: border-color .3s, box-shadow .3s; }
 @supports (backdrop-filter: blur(8px)) { .cab { background: rgba(251, 247, 240, .82); backdrop-filter: saturate(1.4) blur(12px); } }
 .cab.solida { border-bottom-color: var(--linea); box-shadow: 0 6px 24px -18px rgba(43, 31, 23, .4); }
@@ -694,6 +694,9 @@ body.atajos-fuera .atajo { animation: atajo-sale .25s ease both; pointer-events:
 .pie-in { row-gap: 12px; }
 .pie .pie-enlaces, .pie .pie-contacto { grid-column: 2; }
 @media (max-width: 720px) { .pie .pie-enlaces, .pie .pie-contacto { grid-column: auto; } .pie-punto { display: none; } #pieDir { display: block; } }
+/* en tableta y con el móvil tumbado también se tocan con el dedo, y el botón del asistente no puede quedar encima del aviso legal */
+@media (min-width: 721px) { .pie a { display: inline-block; padding-block: 5px; margin-block: -5px; } }
+@media (min-width: 721px) and (max-width: 1239px) { .pie { padding-bottom: calc(92px + env(safe-area-inset-bottom)); } }
 /* privacidad.html y 404.html */
 .legal-pag { background: var(--crema); color: var(--texto); font-family: var(--f-txt); }
 .legal { max-width: 760px; margin: 0 auto; padding: 40px 22px 88px; line-height: 1.6; }

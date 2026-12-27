@@ -899,7 +899,12 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
       const que = /\breserv/.test(t) ? 'Por el chat no se reservan mesas' : MESA_LIBRE.test(t) ? 'Desde aquí no sé si hay mesa libre, y por el chat no se reservan' : /\b(encarg\w*|entera|enteras|grande|cumple\w*|catering|para \d+)\b/.test(t) ? 'En la carta solo vienen tartas por porciones; si hacen tartas enteras o de encargo no lo sé' : 'Eso no lo tengo en la información del local';
       return R(`${que}. Puedes consultarlo en barra o llamar al *${tel()}*.`, { op: [lnk(`Llamar al ${tel()}`, telHref()), btn('¿Qué tartas tenéis?')] });
     }
+    // letra grande (Antonio, de las simulaciones): la carta crece con el zoom del móvil; el asistente lo cuenta y lee lo que haga falta
+    if (/\bletras? (mas |muy |tan |es |son )*(grande|pequen\w*|enana|diminuta)\b|\b(no veo bien|veo (muy )?mal|no (consigo|puedo|alcanzo a) leer|agrandar|ampliar (la )?(carta|letra|pantalla))\b/.test(t) && !hits.length)
+      return R('Para ver la carta más grande, *separa dos dedos* sobre la pantalla y se amplía. Si prefieres no leer, dime qué te apetece y te digo lo que hay y cuánto cuesta.', { op: [btn('¿Qué tartas tenéis?'), btn('¿Qué hay para merendar?')] });
     // quejas y personas (P22, P23)
+    if (/\b(no (me|nos) (llega|ha llegado|lo han traido|traen)|sigue sin llegar|(llevo|llevamos) .{0,30}(esperando|sin que)|(llevo|llevamos) esperando)\b/.test(t) && !hits.length)
+      return R(`Siento la espera 🙏 Desde aquí no puedo ver cómo va la cocina: díselo al camarero o en barra y lo miran ahora mismo. También puedes llamar al *${tel()}*.`, { op: [lnk(`Llamar al ${tel()}`, telHref())] });
     if (/\b(queja\w*|reclama\w*|fatal|tardan|tarda mucho|no me han traido|mal servido|cobrado (dos|2) veces|cobrado de mas|vergonzoso|hoja de reclamaciones)\b/.test(t) || QUEJA_FRIO.test(t)) {
       return R(`Siento mucho lo que ha pasado. Díselo directamente al personal del local para que lo solucionen ahora, o llama al *${tel()}*.`, { op: [lnk(`Llamar al ${tel()}`, telHref())] });
     }

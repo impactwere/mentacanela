@@ -217,6 +217,11 @@ const CASOS = [
   { n: 'vale, tras un precio, no añade', hora: '21:00', pasos: ['¿cuánto cuesta la red velvet?', 'vale'], carro: [] },
   { n: 'gluten en español se contesta en español', hora: '21:00', pasos: ['¿Tenéis carta de alérgenos para ver si hay riesgo de trazas de gluten?'], carro: [], dice: /avisa al camarero/i, noDice: /Please|staff/ },
   { n: 'gluten free in English', hora: '21:00', pasos: ['Is it gluten free?'], carro: [], dice: /Please ask the staff/ },
+  { n: 'letra grande', hora: '21:00', pasos: ['¿cómo pongo la carta con letra grande?'], carro: [], dice: /separa dos dedos/i },
+  { n: 'no veo bien la letra', hora: '21:00', pasos: ['no veo bien, la letra es muy pequeña'], carro: [], dice: /separa dos dedos/i },
+  { n: 'un café grande no es letra grande', hora: '21:00', pasos: ['quiero un café con leche grande'], noDice: /dos dedos/i },
+  { n: 'no me llega el pedido', hora: '21:00', pasos: ['he pedido hace 30 minutos y no me llega'], carro: [], dice: /camarero|personal/i, noDice: /no lo sé/i },
+  { n: 'llevo esperando mucho rato', hora: '21:00', pasos: ['llevo esperando media hora mi pedido'], carro: [], dice: /camarero|personal/i, noDice: /no lo sé/i },
   { n: 'preguntar por nata no la añade', hora: '21:00', pasos: ['un batido de fresa', '¿con nata?'], carro: ['1× Batido clásico (Fresa)'] },
 ];
 
