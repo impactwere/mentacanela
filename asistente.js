@@ -1191,7 +1191,7 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
     if (m.op && m.op.length) {
       const o = document.createElement('div'); o.className = 'opciones-chat';
       for (const x of m.op) {
-        if (x.href) { const a = document.createElement('a'); a.href = x.href; a.textContent = x.txt; if (/^https?:/.test(x.href)) { a.target = '_blank'; a.rel = 'noopener'; } o.append(a); continue; }
+        if (x.href) { if (!/^(https:|tel:)/i.test(x.href)) continue; const a = document.createElement('a'); a.href = x.href; a.textContent = x.txt; if (/^https?:/.test(x.href)) { a.target = '_blank'; a.rel = 'noopener'; } o.append(a); continue; }
         const b = document.createElement('button'); b.type = 'button'; b.textContent = x.txt; if (x.principal) b.className = 'principal';
         b.addEventListener('click', () => {
           if (m.unaVez) { o.querySelectorAll('button').forEach((y) => { y.disabled = true; }); b.classList.add('elegido'); }

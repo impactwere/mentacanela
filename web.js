@@ -64,7 +64,7 @@
     $$('.horario tr').forEach((tr) => tr.classList.toggle('hoy', Number(tr.dataset.dia) === e.dia));
     $('#notaHorario').hidden = !!F.horarioConfirmado;
     // desayunos fuera de hora
-    $$('.bloque[data-sec]').forEach((s) => { const sec = F.secciones.find((x) => x.id === s.dataset.sec); s.classList.toggle('fuera', !!(sec && sec.soloHasta && MC.ahora().min >= MC.aMin(sec.soloHasta))); });
+    $$('.bloque[data-sec]').forEach((s) => { const sec = F.secciones.find((x) => x.id === s.dataset.sec); s.classList.toggle('fuera', !!MC.fueraDeHora(sec)); });
     ordenaFuera();
   }
   // Pasada la hora, los desayunos bajan al final de la carta (y su botón al final de la barra): primero lo que se puede pedir ya.
@@ -136,6 +136,12 @@
   // otra pestaña del mismo móvil ha cambiado o enviado el pedido: aquí se ve igual y no se manda dos veces
   window.addEventListener('storage', (e) => { if (e.key !== CARRO || enviando) return; carro = leeCarro(); pintaContador(); pintaMas(); if (dlgPedido.open) pintaPedido(); });
   const claveLinea = (l) => JSON.stringify([l.id, l.sel || {}, l.nota || '']);
+  /** Lo que queda en la bolsa cuando el pedido ya ha salido: lo que se haya añadido mientras se enviaba (o se pagaba) no se pierde. */
+  function quitaEnviado(enviado) {
+    const clave = (l) => JSON.stringify([l.id, l.sel, l.nota || '']), v = Array.isArray(enviado) ? carro.map((l) => Object.assign({}, l)) : [];
+    for (const e of enviado || []) { const l = v.find((x) => x.cant > 0 && clave(x) === clave(e)); if (l) l.cant -= e.cant; }
+    carro = v.filter((l) => l.cant > 0); guardaCarro();
+  }
   function guardaCarro() { guarda(CARRO, carro); pintaContador(); pintaMas(); }
   function lineasValidas() { return carro.map((l) => ({ l, r: MC.validaLinea(F, l) })); }
   let enviando = false;
@@ -463,7 +469,7 @@
       return;
     }
     if (pago === 'movil' && !pagoDemo && !REAL) { abrePago(r.pedido.total); return; } // en la versión real no se simula nada (P19): se va al banco
-    enviando = true;
+    enviando = true; const enviado = carro.map((l) => Object.assign({}, l));
     const btn = $('#pedidoEnviar'); btn.disabled = true; btn.classList.add('cargando'); btn.textContent = 'Enviando…';
     try {
       const metodo = pagoDemo ? (($('input[name="metodo"]:checked') || {}).value || 'tarjeta') : '';
@@ -471,8 +477,8 @@
       const firma = real ? JSON.stringify([r.pedido.mesa, r.pedido.lineas.map((l) => [l.id, l.cant, l.sel, l.nota])]) : JSON.stringify([r.pedido, pagoDemo, metodo]);
       // en la versión real el id se mantiene aunque cambie el pedido: si el anterior sí llegó, el servidor lo dice en vez de apuntar dos
       if (!intento || !intento.id || !(Date.now() - intento.ts < 15 * 60e3) || (!real && intento.firma !== firma)) intento = { firma, nota, id: MC.uuid(), codigo: MC.codigo(), ts: Date.now() };
-      const otro = intento.firma !== firma || (nota && nota !== intento.nota);
-      Object.assign(intento, { firma, nota }); guarda('mc-intento', intento);
+      const otro = !!intento.otro || intento.firma !== firma || !!(nota && nota !== intento.nota); // se recuerda: con dos respuestas perdidas ya no se sabe cuál llegó
+      Object.assign(intento, { firma, nota, otro }); guarda('mc-intento', intento);
       const res = await enlace.enviarPedido(Object.assign({}, r.pedido, { pagoDemo: !!pagoDemo, metodo, id: intento.id, codigo: intento.codigo, clave: claveMesa }));
       if (res.repetido && res.esperando && otro) { intento = null; enviando = false; return await enviar(pagoDemo); } // el anterior se iba a pagar con el móvil y la barra no lo ha visto: caduca solo y va el de ahora
       if (res.repetido && res.esperando && pago !== 'movil') await enlace.pago.aEfectivo(res); // igual, pero ahora lo paga en efectivo: hasta esto la barra no lo ve
@@ -482,8 +488,8 @@
       if (res.repetido && otro) { err.textContent = `Tu pedido anterior sí llegó a la barra (código ${res.codigo}, ${MC.euros(res.total)}). Lo de ahora no se ha enviado: deja solo lo que quieras añadir y vuelve a enviarlo.`; err.hidden = false; return; }
       ultimo = { codigo: res.codigo, mesa: r.pedido.mesa, total: res.total ?? r.pedido.total, pago, cobrado: !!res.pagado, pagoDemo: !!pagoDemo, metodo, lineas: r.pedido.lineas.map((l, i) => ({ k: `${l.id}-${i}`, id: l.id, cant: l.cant, nombre: l.nombre, eleccion: l.eleccion, importe: l.importe, foto: MC.fotoSel(MC.plato(F, l.id), l.sel) })), ts: Date.now() };
       // el pedido está guardado, pero la barra no lo ve hasta que el banco confirme el cobro: ni se vacía la bolsa ni se dice «enviado»
-      if (alCobro) { cobro = Object.assign({ id: res.id, token: res.token }, ultimo); guarda(COBRO, cobro); await alBanco(); return; }
-      carro = []; guardaCarro(); $('#pedidoNota').value = '';
+      if (alCobro) { cobro = Object.assign({ id: res.id, token: res.token, enviado }, ultimo); guarda(COBRO, cobro); await alBanco(); return; }
+      quitaEnviado(enviado); $('#pedidoNota').value = '';
       if (!mesa && mesaElegida) { mesa = mesaElegida; guarda('mc-mesa', { v: mesa, ts: Date.now() }, 'sessionStorage'); pintaMesa(); pintaContador(); }
       dlgPedido.close('ok');
       abreConfirmacion();
@@ -531,8 +537,12 @@
     if (dlgPedido.open) dlgPedido.close('ok'); if (!dlgCobro.open) dlgCobro.showModal();
   }
   function cobrado(v) { // ya está en la barra: pagado, o para pagar en efectivo
-    if (!cobro) return; turno++; clearTimeout(mirando); ultimo = Object.assign({}, cobro, { pago: v.pagado ? 'movil' : 'efectivo', cobrado: !!v.pagado, prueba: !!v.prueba, ts: Date.now() }); delete ultimo.token;
-    cobro = null; guarda(COBRO, null); carro = []; guardaCarro(); $('#pedidoNota').value = ''; pintaContador(); if (dlgCobro.open) dlgCobro.close('ok'); abreConfirmacion();
+    if (!cobro) return; turno++; clearTimeout(mirando); ultimo = Object.assign({}, cobro, { pago: v.pagado ? 'movil' : 'efectivo', cobrado: !!v.pagado, prueba: !!v.prueba, ts: Date.now() }); delete ultimo.token; delete ultimo.enviado;
+    const { enviado } = cobro; cobro = null; guarda(COBRO, null); quitaEnviado(enviado); $('#pedidoNota').value = ''; pintaContador(); if (dlgCobro.open) dlgCobro.close('ok'); abreConfirmacion();
+  }
+  function anulado(v) { // la barra lo ha anulado mientras se pagaba: decir «ya lo tienen en la barra» sería mentira
+    const cod = cobro.codigo; turno++; clearTimeout(mirando); cobro = null; guarda(COBRO, null); if (dlgCobro.open) dlgCobro.close('cancelar'); abrePedido();
+    const e = $('#pedidoError'); e.textContent = `La barra ha anulado tu pedido ${cod}.${v.pagado ? ' Como ya estaba pagado, te devuelven el dinero.' : ''} Pregunta al camarero antes de volver a pedir.`; e.hidden = false;
   }
   async function alBanco() {
     turno++; clearTimeout(mirando); pintaCobro('espera', 'Abriendo la página del banco', 'Pagas en la página segura del banco y vuelves aquí.');
@@ -550,6 +560,7 @@
     const pregunta = async () => {
       let v = null; try { v = await enlace.pago.mira(cobro); } catch (_) { /* sin red: se vuelve a preguntar */ }
       if (!cobro || yo !== turno) return; const van = Date.now() - t0, banco = (v && v.banco) || {};
+      if (v && v.estado === 'cancelado') { anulado(v); return; }
       if (v && v.esperando === false) { cobrado(v); return; }
       if (banco.estado === 'denegado') di('denegado', 'no', 'No se ha cobrado', `${MOTIVO_BANCO[Number(banco.respuesta)] || 'El banco no lo ha autorizado'}. Tu pedido aún no ha llegado a la barra.`);
       else if (v && !banco.estado) di('sin', 'no', 'Tu pedido está sin pagar', 'Aún no ha llegado a la barra. Puedes pagarlo ahora o en efectivo.', 'Pagar ahora');

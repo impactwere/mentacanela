@@ -50,6 +50,18 @@ es('pago raro → error', MC.validaPedido(F, { mesa: 1, pago: 'bitcoin', lineas:
 es('alcohol marcado', MC.validaPedido(F, { mesa: 1, pago: 'efectivo', lineas: [lin('copa-mahou')] }).pedido.alcohol, true);
 es('nota con <script> se guarda como texto recortado', MC.validaPedido(F, { mesa: 1, pago: 'efectivo', nota: '<img src=x onerror=alert(1)>', lineas: [lin('agua')] }).pedido.nota, '<img src=x onerror=alert(1)>');
 
+// lo que se escapaba: sorbete con vodka, desayunos de madrugada, datos rotos en el móvil y emojis partidos
+const sorbete = (v) => MC.validaLinea(F, lin('sorbete', { 'sabor-sorbete': ['limon'], vodka: [v] })).linea.alcohol;
+es('el sorbete con vodka lleva alcohol', sorbete('con'), true);
+es('y sin vodka, no', sorbete('sin'), false);
+const noche = JSON.parse(JSON.stringify(F)); noche.horario[5].tramos = [['17:00', '02:00']];
+es('a las 00:30, abierto desde ayer, no hay desayunos', [MC.estado(noche, { dia: 6, min: 30 }).abierto, MC.validaLinea(noche, lin('d-zumo'), { dia: 6, min: 30 }).ok], [true, false]);
+es('a las 10:00 sí', MC.validaLinea(noche, lin('d-zumo'), { dia: 6, min: 600 }).ok, true);
+for (const s of ['solo', 5, true, { a: 1 }, [null], null]) es(`opciones rotas (${JSON.stringify(s)}): se rechaza sin romper nada`, [MC.validaLinea(F, lin('cafe', { 'tipo-cafe': s })).ok, MC.precioUnidad(F, MC.plato(F, 'cafe'), { 'tipo-cafe': s }), MC.eleccionTxt(F, MC.plato(F, 'cafe'), { 'tipo-cafe': s })], [false, MC.plato(F, 'cafe').precio, '']);
+es('una nota cortada en mitad de un emoji no lo deja partido', MC.validaPedido(F, { mesa: 1, pago: 'efectivo', nota: `${'x'.repeat(199)}😀`, lineas: [{ ...lin('agua'), nota: `${'x'.repeat(139)}😀` }] }).pedido.lineas[0].nota.length, 139);
+es('un emoji entero se queda', MC.validaLinea(F, { ...lin('agua'), nota: 'con hielo 😀' }).linea.nota, 'con hielo 😀');
+es('un precio que redondea a cero no vale', MC.plato(MC.aplicaParche(F, { platos: { agua: { precio: 0.001 } } }), 'agua').precio, 1.5);
+
 // cambios del panel
 const C = MC.aplicaParche(F, { platos: { 'red-velvet': { agotado: true, precio: 5.5 }, agua: { oculto: true } }, nuevos: [{ sec: 'dulces', plato: { id: 'n-tarta-limon', nombre: 'Tarta de limón', precio: 5 } }], mesas: 8 });
 es('parche: precio nuevo', MC.plato(C, 'red-velvet').precio, 5.5);
