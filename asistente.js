@@ -288,6 +288,7 @@
     }
     if (dudas) return R(`Hay ${dudas.length} cosas que encajan, ¿cuál buscas?\n${dudas.slice(0, 6).map((p) => `• *${p.corto || p.nombre}*: ${euros(MC.desde(F(), p))}`).join('\n')}`, { cards: dudas.slice(0, 3).map((p) => tarjeta(p)) });
     const varios = cards.length > 1 || hits.some((h) => h.cant > 1); oferta = { hits, t };
+    if (hits.some((h) => h.muchos)) return R(`${lineas.join('\n')}\n\nEs el precio de *uno*. Desde aquí puedo apuntar hasta *20* de cada cosa: para más cantidad, háblalo en barra o en el *${tel()}*.`, { cards, op: [lnk(`Llamar al ${tel()}`, telHref())] });
     return R(`${lineas.join('\n')}${varios ? `\n\n*Total: ${euros(total)}*` : ''}`, { cards, op: [accion('Añadir al pedido', () => pide(hits, t), true)] });
   }
   // Fuera de la hora del desayuno: lo mismo de la carta normal (para ofrecerlo en vez de solo decir que no).
@@ -656,7 +657,7 @@
     const total = w.totalCarro();
     return R(`Tu pedido ahora:\n${c.map((l) => { const r = MC.validaLinea(f, l); return `• ${l.cant} × *${nombreL(l)}*${r.ok ? `: ${euros(r.linea.importe)}` : ''}`; }).join('\n')}\n\n*Total: ${euros(total)}*${gente >= 2 ? `. Entre ${gente}, unos *${euros(Math.ceil(total / gente * 100 - 1e-6) / 100)} cada uno*` : ''}. Aún no se ha enviado.`, { pedido: true, op: [verPedido()] });
   }
-  const QUIERE = /\b(pon|ponme|ponnos|pongo|ponla|ponlo|ponlas|ponlos|pongan|añade|anade|anademe|anadelo|anadela|agrega|quiero|queremos|quisiera|pedir|pido|pedimos|traeme|traenos|tráeme|me pones|nos pones|me traes|nos traes|apunta|apuntame|para mi|y otro|y otra|ponle|ponles|echale|sumale|me gustaria|nos gustaria|me quedo con|nos quedamos con|me pido|nos pedimos|me la pones|me lo pones)\b/;
+  const QUIERE = /^(?:(?:hola|buenas|oye|vale|porfa|perdona) )*(?:poner|anadir|apuntar|agregar)\b|\b(pon|ponme|ponnos|pongo|ponla|ponlo|ponlas|ponlos|pongan|añade|anade|anademe|anadelo|anadela|agrega|quiero|queremos|quisiera|pedir|pido|pedimos|traeme|traenos|tráeme|me pones|nos pones|me traes|nos traes|apunta|apuntame|para mi|y otro|y otra|ponle|ponles|echale|sumale|(?:me |nos )?(?:puedes|podeis|podrias|podriais|puede|podria) (?:poner|traer|anadir|apuntar|servir)(?:me|nos)?(?! (?:el|los) precios?)|me gustaria|nos gustaria|me quedo con|nos quedamos con|me pido|nos pedimos|me la pones|me lo pones)\b/;
   const CONSULTA = /\b(quiero saber|quisiera saber|queria saber|gustaria saber|necesito saber|saber si|preguntar|preguntaros|preguntarte|consultar|consulta|una (pregunta|duda)|es posible|se pueden?|l[oa]s? pueden|estoy pensando|estamos pensando|me pregunto|antes de pedir|si (pido|pedimos|quisiera)|puedo pedir|podria pedir|teneis|hay|que (lleva|llevan|incluye|incluyen|trae|traen)|cuanto (pago|pagaria|seria|vale|valen|sale|son|cuesta|cuestan)|precio de)\b/;
   const DETALLE = /\b(llev\w+|inclu\w+|tiene|tienen|trae|traen|contien\w*|es|son|hacen|haceis|hech\w+|sirv\w+|viene|vienen|caser\w+|recien|fresc\w+|congelad\w+|usan|usais|pueden?|tal)\b/;
   const MESA_LIBRE = /\b(teneis|tienen|tienes|hay|queda\w*|habra|habria) (alguna |una |la )?(mesas?|sitio|hueco)\b|\bmesas? (libres?|disponibles?|para (dos|tres|cuatro|cinco|seis|una persona|\d+|hoy|esta|trabajar))\b/;
@@ -949,6 +950,11 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
     // «¿son caseras?» de lo que se acaba de hablar
     if (!hits.length && ultimo && /\bcaser[oa]s?\b/.test(t) && /\?/.test(crudo) && t.split(' ').length <= 4) return R((ultimo.etiquetas || []).includes('casera') ? `Sí: *${ultimo.corto || ultimo.nombre}* es casera.` : `En la carta no pone si *${ultimo.corto || ultimo.nombre}* es de la casa: pregúntalo en barra.`, { cards: [tarjeta(ultimo)] });
     const quierePedir = QUIERE.test(t);
+    if (/\bagua\b[a-z ]{0,12}\bgrifo\b/.test(t)) {
+      const agua = P('agua'), resto = hits.filter((h) => !h.neg && !h.platos.some((p) => p.id === 'agua')), dice = `${agua ? `En la carta está el agua de medio litro (${euros(agua.precio)}). ` : ''}Si la quieres *del grifo*, pídesela al camarero.`;
+      if (!resto.length || !(quierePedir || /^(\d+|un|una|dos|tres|cuatro)\b/.test(t))) return R(dice);
+      const r = pide(resto, t); r.texto += `\n\n${dice}`; return r;
+    }
     // «¿qué tartas tenéis?», «¿los batidos llevan…?»: se habla de todos, no del primero que se llama así
     const familia = FAMILIAS.find(([re]) => re.test(t));
     const generico = hits.length > 0 && hits.every((h) => !h.explicita && /^\S+\s*$/.test(t.slice(h.i, h.j).trim()) && (h.clave === 'tarta' || (familia && familia[0].test(h.clave))));
@@ -1084,7 +1090,7 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
     if (/\b(donde|direccion|ubicacion|llegar|maps|mapa|calle|estais|aparcar|aparcamiento|parking)\b/.test(t)) {
       return R(`📍 *${f.direccion}*, ${f.ciudad} (${f.zona}).${/\b(aparcar|aparcamiento|parking)\b/.test(t) ? '\n\nSobre aparcamiento no tengo datos del local.' : ''}`, { op: [lnk('Abrir en Google Maps', f.mapa), btn('¿Abrís hoy?')], ir: 'visita' });
     }
-    if (/\b(telefono|llamar|contacto|numero|whatsapp|wasap|facebook|instagram|redes)\b/.test(t)) return R(`📞 *${tel()}*\n📍 ${f.direccion}, ${f.ciudad}${/\binstagram\b/.test(t) ? '\n\nInstagram no lo tengo confirmado; su página de Facebook sí.' : ''}`, { op: [lnk('Llamar', telHref()), lnk('Facebook', f.facebook)] });
+    if (/\b(telefono|tlf|tfno|telf|(?:el|un) movil del (?:local|bar)|llamar|contacto|numero|whatsapp|wasap|facebook|instagram|redes)\b/.test(t)) return R(`📞 *${tel()}*\n📍 ${f.direccion}, ${f.ciudad}${/\binstagram\b/.test(t) ? '\n\nInstagram no lo tengo confirmado; su página de Facebook sí.' : ''}`, { op: [lnk('Llamar', telHref()), lnk('Facebook', f.facebook)] });
     if (/\b(como pido|pedir desde la mesa|qr|codigo|escanear|pedir en mesa)\b/.test(t)) return R('Escanea el *QR de tu mesa*: se abre esta carta sabiendo en qué mesa estás. Añades lo que quieras, eliges si pagas *en efectivo* al camarero o *con el móvil*, y el pedido llega a barra al momento con el número de mesa.\n\n(En esta demostración el pago con el móvil es simulado.)', { op: [btn('¿Qué me recomiendas?'), accion('Ver mi pedido', () => { W() && W().abrePedido(); return null; })] });
     if (/\b(bizum|tarjetas?|efectivo|datafono|pagar|pagos?|apple pay|google pay|el cambio)\b/.test(t)) return R(`Puedes pagar *en efectivo* al camarero cuando te lo traigan o *con el móvil* al enviar el pedido (tarjeta, Apple Pay, Google Pay o Bizum).\n\nEn esta demostración el pago con el móvil es *simulado*: no se cobra nada.`);
     if (/\b(reserv\w*|terraza|wifi|internet|bano|aseo|trona|carrito|accesib\w*|silla de ruedas|perro\w*|mascota\w*|cumpleanos|encargar una tarta|tarta entera|catering|domicilio|a casa|glovo|just eat|para llevar)\b/.test(t) && !(hits.length && /\bpara llevar\b/.test(t))) return R(`Eso no lo tengo en la información del local y no quiero inventármelo. Te lo resuelven al momento en el *${tel()}* o en barra.`, { op: [lnk(`Llamar al ${tel()}`, telHref())] });
@@ -1098,16 +1104,18 @@ Avisa también al personal del local ahora mismo (o al *${tel()}*). Desde aquí 
       if (!tartas.length) return R('Ahora mismo no hay tartas en la carta. Pregunta en barra.');
       return lista('🍰 *Tartas caseras*', tartas, 'Qué otras hay hoy en la vitrina te lo dicen en barra.');
     }
-    if (/\b(desayun\w*|tostada\w*|almorzar)\b/.test(t) && !unicos.length) {
+    if (/\b(desayun\w*|tostada\w*|almorzar)\b/.test(t) && (!unicos.length || /\b(recomiend\w*|aconsej\w*|sugier\w*)\b/.test(t))) {
       const fh = MC.fueraDeHora({ soloHasta: f.desayunosHasta });
-      if (fh) return lista(`El desayuno termina a las ${f.desayunosHasta}. Si te apetece una tostada, ahora puedes pedirla por separado.`, sec('salados').filter((p) => p.id.startsWith('tostada') && !p.agotado && !MC.fueraDeHora(p)), '');
+      if (fh) return lista(`El desayuno termina a las ${f.desayunosHasta}. Si te apetece una tostada, ahora puedes pedirla por separado.`, sec('salados').filter((p) => p.id.startsWith('tostada') && !p.agotado && !MC.fueraDeHora(p)), /\b(pan|integral\w*)\b/.test(t) ? 'Todas pueden ir con pan blanco o integral, al mismo precio.' : '');
       return lista(`☕ *Desayunos* (precio de desayuno hasta las ${f.desayunosHasta}):`, sec('desayunos'), fh ? `Ahora ya han pasado las ${f.desayunosHasta}: las tostadas siguen en *Salados* con su precio normal.` : 'Elige café solo o con leche, Cola Cao o infusión, y pan blanco o integral.');
     }
     if (/\b(recomiend\w*|aconsej\w*|sugier\w*|que pido|que me pido|lo mejor|especialidad|famoso|tipico|primera vez|no se que)\b/.test(t)) {
-      if (/\b(salado\w*|salada\w*|sin dulce\w*)\b/.test(t)) {
+      if (/\b(salado\w*|salada\w*|sin dulce\w*|cenar|cena|comer|comida)\b/.test(t)) {
         const opciones = sec('salados').filter((p) => !p.agotado && !MC.fueraDeHora(p));
         return opciones.length ? lista('¿Algo salado? Puedes elegir entre estas opciones.', opciones.slice(0, 4), '') : R('Pregunta en barra qué opciones saladas quedan hoy.');
       }
+      const beber = /\b(beber|bebidas?)\b/.test(t) ? ['capuchino', 'te', 'batido-galleta', 'vitamina-naranja'].map(P).filter((p) => p && !p.agotado) : [];
+      if (beber.length) return lista('Para beber, ¿qué te apetece?', beber, 'Dime cuál quieres o toca la bebida para verla.');
       const l = ['red-velvet', 'tarta-zanahoria', 'te', 'batido-galleta', 'gofre'].map(P).filter((p) => p && !p.agotado);
       return l.length ? lista('Para merendar, ¿te apetece una porción de tarta o algo de beber?', l.slice(0, 4), 'Dime cuál te apetece o toca el plato para verlo.') : R('Pregunta en barra qué queda hoy.');
     }
